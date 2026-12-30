@@ -1,3 +1,6 @@
+// 有圖片就顯示圖片，找不到檔案改用文字符號
+const missing=new Set;
+function put(b,src,text,alt){if(!src||missing.has(src)){b.textContent=text;return}const m=new Image();m.alt=alt;m.draggable=false;m.style.cssText='width:100%;height:100%;object-fit:contain;pointer-events:none';m.onerror=()=>{missing.add(src);b.textContent=text};m.src=src;b.appendChild(m)}
 // 盤面：狀態 0 空白、1 打叉、2 攤位
 function createBoard(el,puzzle,stalls,onChange){const reg=puzzle.regions,n=reg.length,state=reg.map(r=>r.map(()=>0)),history=[];
 function draw(hint){el.innerHTML='';el.style.gridTemplateColumns=`repeat(${n},1fr)`;
@@ -6,7 +9,7 @@ reg.forEach((row,r)=>row.forEach((g,c)=>{const b=document.createElement('button'
 if(r&&reg[r-1][c]!==g)b.classList.add('t');if(c&&reg[r][c-1]!==g)b.classList.add('l');
 if(v===2&&s.some(([a,d])=>(a!==r||d!==c)&&(a===r||d===c||reg[a][d]===g||(Math.abs(a-r)<2&&Math.abs(d-c)<2))))b.classList.add('bad');
 if(hint&&hint[0]===r&&hint[1]===c)b.classList.add('hint');
-b.style.background=stalls[g][2];b.textContent=v===2?(stalls[g][4]||stalls[g][1]):v===1?'✕':'';if(v===2&&stalls[g][3]){b.textContent='';const m=new Image();m.src=stalls[g][3];m.style.width='100%';m.alt=stalls[g][0];b.appendChild(m)}b.setAttribute('aria-label',`${r+1}行${c+1}列 ${stalls[g][0]}`);
+b.style.background=stalls[g][2];if(v)put(b,v===2?stalls[g][3]:stalls[g][5],v===2?stalls[g][4]||stalls[g][1]:'✕',stalls[g][0]);b.setAttribute('aria-label',`${r+1}行${c+1}列 ${stalls[g][0]}`);
 b.onclick=e=>{if(e.detail===0)cycle(r,c)};/* 僅鍵盤 */el.appendChild(b)}))}
 const solved=()=>state.every((row,r)=>row.every((v,c)=>(v===2)===(puzzle.solution[r]===c)));
 const changed=(r,c)=>{draw();onChange(state[r][c],solved())};

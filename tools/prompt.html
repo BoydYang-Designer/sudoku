@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>遊戲圖鑑 Prompt 產生器</title>
+<meta name="claude:search" content="夜市、警察抓小偷、種植植物三主題遊戲圖鑑的 AI 繪圖 prompt 產生器。選主題、項目、畫風、稀有度與比例，產生英文提示詞並複製，可一次產生整個主題。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef0f6;--card:#fff;--ink:#1c2147;--line:#c9cde0;--red:#c8262c;--yellow:#ffc933;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141834;--card:#1f2547;--ink:#f1f2fa;--line:#3b4270;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141834;--card:#1f2547;--ink:#f1f2fa;--line:#3b4270;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif}
+header{background:var(--red);color:#fff;padding:20px 16px;text-align:center;border-bottom:8px dotted var(--yellow)}
+h1{margin:0;font-size:1.8rem;font-weight:900;letter-spacing:.08em}
+header p{margin:4px 0 0}
+main{max-width:760px;margin:auto;padding:16px}
+h2{font-size:1.05rem;margin:20px 0 8px}
+#stalls{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:8px;padding:8px}
+button{cursor:pointer}
+button[aria-pressed="true"]{background:var(--yellow);border-color:var(--red);color:#1c2147;font-weight:700}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block}
+.opts select,.opts input{width:100%}
+textarea{width:100%;min-height:190px;resize:vertical}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>遊戲圖鑑 Prompt 產生器</h1><p>選主題、定風格，複製去畫圖</p></header>
+<main>
+<h2>主題</h2><select id="theme"><option value="0">夜市喬攤位</option><option value="1">警察抓小偷</option><option value="2">種植植物</option></select>
+<h2>項目</h2><div id="stalls"></div>
+<input id="stall_c" hidden aria-label="自訂攤位" placeholder="輸入攤位與道具，例如 handmade soap stall" style="width:100%;margin-top:8px">
+<h2>設定</h2>
+<div class="opts">
+<label>畫風（整套圖鑑請固定一種）<select id="style"></select></label>
+<label>稀有度<select id="rare"></select></label>
+<label>顧攤角色<select id="who"></select></label>
+<label>比例<select id="ar"><option>1:1</option><option>3:4</option><option>4:3</option></select></label>
+<label>使用的工具<select id="tool"><option value="general">一般對話式繪圖工具</option><option value="mj">Midjourney</option></select></label>
+<label>補充細節（建議用英文）<input id="extra" placeholder="例如 rainy night"></label>
+</div>
+<h2>Prompt</h2>
+<textarea id="out" aria-label="產生的 prompt"></textarea>
+<div class="act">
+<button class="go" id="copy">複製 prompt</button>
+<button id="all">產生整個主題</button>
+<span id="msg" role="status"></span>
+</div>
+<p>小技巧：每個主題先畫一張滿意的當範本，之後每張都附上它當參考圖，整套風格會更一致。招牌文字請後製加上，AI 畫中文字常出錯。</p>
+<h2>圖庫管理（遊戲用圖）</h2>
+<p id="stat"></p><div id="slots" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+<p><label>替「<b id="sn"></b>」加入圖片（可多選） <input type="file" id="up" accept="image/*" multiple></label></p>
+<div id="cands" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+<div class="act"><button id="del">刪除套用中的圖</button><button class="go" id="expimg">匯出 images.js 給遊戲</button><button id="bak">備份整個圖庫</button><label>還原備份 <input type="file" id="res" accept=".json"></label></div>
+<p id="m2" role="status"></p>
+</main>
+<script src="../data/themes.js"></script>
+<script>
+const M=[["雞排","a giant crispy Taiwanese fried chicken cutlet, deep fryer and paper bags"],["珍珠奶茶","bubble milk tea with tapioca pearls, shaker and sealing machine"],["蚵仔煎","Taiwanese oyster omelet with red sauce sizzling on a flat iron griddle"],["剉冰","a tall shaved ice with mango and taro balls, ice shaving machine"],["撈金魚","goldfish scooping game, shallow blue tub with paper scoops"],["射氣球","balloon shooting game, wall of colorful balloons, toy guns, plush prizes"],["烤玉米","charcoal grilled corn brushed with glossy sauce"],["臭豆腐","golden deep-fried stinky tofu cubes with pickled cabbage"],["糖葫蘆","candied fruit skewers on a straw display stand"],["滷味","Taiwanese braised snacks in a bubbling pot with baskets of ingredients"],["地瓜球","puffy golden sweet potato balls in a fryer with a strainer"],["大腸包小腸","grilled sausage wrapped in a sticky rice sausage on a charcoal grill"],["胡椒餅","black pepper buns baking inside a clay barrel oven"],["蔥抓餅","flaky scallion pancake with egg on a griddle"],["木瓜牛奶","papaya milk in glasses, blender and fresh papayas"],["豆花","silky tofu pudding with peanuts and syrup in a bowl"],["套圈圈","ring toss game with rows of small ceramic figurines"],["彈珠台","vintage wooden Taiwanese pinball tables with marbles"]];
+const T=[{s:M,head:'a Taiwanese night market stall',bg:'${th.bg}',one:'stall'},{s:[["銀行", "a friendly cartoon police officer guarding a bank, a sneaky cartoon thief peeking from behind"], ["學校", "a friendly cartoon police officer guarding a school, a sneaky cartoon thief peeking from behind"], ["醫院", "a friendly cartoon police officer guarding a hospital, a sneaky cartoon thief peeking from behind"], ["超商", "a friendly cartoon police officer guarding a convenience store, a sneaky cartoon thief peeking from behind"], ["車站", "a friendly cartoon police officer guarding a train station, a sneaky cartoon thief peeking from behind"], ["博物館", "a friendly cartoon police officer guarding a museum, a sneaky cartoon thief peeking from behind"], ["旅館", "a friendly cartoon police officer guarding a hotel, a sneaky cartoon thief peeking from behind"], ["工廠", "a friendly cartoon police officer guarding a factory, a sneaky cartoon thief peeking from behind"], ["樂園", "a friendly cartoon police officer guarding an amusement park, a sneaky cartoon thief peeking from behind"]],head:'a cops-and-robbers city location',bg:'evening city background',one:'building'},{s:[["向日葵", "sunflowers growing in a small garden plot with a wooden sign"], ["鬱金香", "tulips growing in a small garden plot with a wooden sign"], ["仙人掌", "a flowering cactus growing in a small garden plot with a wooden sign"], ["番茄", "a tomato plant growing in a small garden plot with a wooden sign"], ["胡蘿蔔", "carrots growing in a small garden plot with a wooden sign"], ["草莓", "strawberry plants growing in a small garden plot with a wooden sign"], ["玉米", "corn stalks growing in a small garden plot with a wooden sign"], ["香菇", "shiitake mushrooms on a log growing in a small garden plot with a wooden sign"], ["松樹", "a young pine tree growing in a small garden plot with a wooden sign"]],head:'a garden plant',bg:'sunny sky background',one:'garden plot'}];
+let th=T[0],S;
+const fill=(id,a)=>document.getElementById(id).innerHTML=a.map(([t,v])=>`<option value="${v}">${t}</option>`).join('');
+fill('style',[["扁平可愛插畫","cute flat vector illustration, thick clean dark outlines, simple cel shading"],["水彩繪本","soft watercolor picture-book illustration, gentle paper texture"],["黏土公仔","handmade clay miniature diorama, soft studio lighting"],["像素風","detailed 32-bit pixel art, limited palette"],["復古版畫","retro screen-print poster style, grainy texture, limited colors"]]);
+fill('rare',[["普通","plain simple composition, warm lantern light"],["稀有","extra decorations, strings of glowing lanterns, a few sparkles"],["傳說","golden stall, dramatic glow, fireworks in the night sky, festive and magical"]]);
+fill('who',[["無人攤位","no people"],["貓老闆","a cheerful chubby cat vendor wearing an apron"],["阿嬤老闆","a friendly Taiwanese grandmother vendor with a warm smile"],["年輕老闆","an energetic young vendor wearing a headband"]]);
+const $=id=>document.getElementById(id);let cur=0;
+['style','rare','who','ar','tool'].forEach(id=>{const s=$(id);s.add(new Option('其他（自行輸入）','__other'));const c=document.createElement('input');c.id=id+'_c';c.hidden=true;c.placeholder=id==='ar'?'例如 2:3':id==='tool'?'該工具的參數或指令':'自行輸入（建議用英文）';c.setAttribute('aria-label','自訂內容');s.after(c)});
+const val=id=>$(id).value==='__other'?$(id+'_c').value.trim():$(id).value;
+const build=i=>{const ar=val('ar')||'1:1',x=$('extra').value.trim(),sub=S[i][1]||$('stall_c').value.trim()||'[your stall]',who=val('who'),st=val('style'),mood=val('rare');
+let p=`Collectible album illustration of ${th.head}: ${sub}.${who?' '+who+'.':''}${st?' Style: '+st+'.':''}${mood?' Mood: '+mood+'.':''} Composition: one ${th.one} centered, three-quarter front view, slightly from above, the whole ${th.one} visible with margin around it, deep indigo night background.${x?' Extra: '+x+'.':''}`;
+if($('tool').value==='mj')return p+` --ar ${ar} --no text, letters, watermark, logo`;
+p+=` Aspect ratio ${ar}. The signboard is blank. No text, letters, watermarks or brand logos.`;
+return $('tool').value==='__other'?p+' '+val('tool'):p};
+const show=()=>{$('out').value=build(cur);$('msg').textContent=''};
+function items(){th=T[$('theme').value];S=[...th.s,["其他",""]];cur=0;$('stalls').innerHTML='';$('stall_c').hidden=true;$('stall_c').value='';
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[0];b.setAttribute('aria-pressed',i===0);b.onclick=()=>{cur=i;[...$('stalls').children].forEach((c,j)=>c.setAttribute('aria-pressed',i===j));$('stall_c').hidden=!!s[1];show()};$('stalls').appendChild(b)})}
+items();$('theme').onchange=()=>{items();show()};
+document.querySelectorAll('.opts select,.opts input,#stall_c').forEach(e=>e.oninput=()=>{const c=$(e.id+'_c');if(e.tagName==='SELECT'&&c)c.hidden=e.value!=='__other';show()});
+$('all').onclick=()=>{const a=S.map((s,i)=>[s,i]).filter(([s])=>s[1]||$('stall_c').value.trim());$('out').value=a.map(([s,i])=>`【${s[0]}】\n${build(i)}`).join('\n\n');$('msg').textContent=`已產生 ${a.length} 項`};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('msg').textContent='已複製'}catch(e){$('out').select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}$('msg').textContent=ok?'已複製':'請長按或按 Ctrl+C 複製選取的文字'}};
+show();
+</script>
+<script>
+let lib={},slot,db;const keys=['market','police','garden'];
+const tk=()=>keys[$('theme').value];
+const slots=()=>{const k=tk(),t=THEMES[k];return[...(t.file?[{id:k+'/'+t.file,n:'警察',en:'friendly cartoon police officer'}]:t.items.map((x,i)=>({id:k+'/'+x[3],n:x[0],en:T[$('theme').value].s[i][1]}))),{id:k+'/mark',n:'打叉',en:['orange traffic cone','footprint','small grey pebble'][$('theme').value]}]};
+const say=m=>$('m2').textContent=m;
+const save=()=>{if(!db)return say('此瀏覽器無法自動保存，離開前請備份');const tx=db.transaction('s','readwrite');tx.objectStore('s').put(lib,'lib');tx.onerror=()=>say('保存失敗，請備份圖庫')};
+const button=(txt,on,fn)=>{const b=document.createElement('button');b.textContent=txt;b.setAttribute('aria-pressed',on);b.onclick=fn;return b};
+function draw(){const all=slots();if(!all.some(s=>s.id===slot))slot=all[0].id;
+const miss=all.filter(s=>!lib[s.id]?.list.length);$('stat').textContent=miss.length?`還缺 ${miss.length} 張：${miss.map(s=>s.n).join('、')}`:'本主題圖片已齊全';
+$('slots').replaceChildren(...all.map(s=>button(`${s.n}（${lib[s.id]?.list.length||'缺'}）`,s.id===slot,()=>{slot=s.id;draw();$('out').value=`Simple cute game icon of ${s.en}, thick clean outline, ${$('style').value==='__other'?$('style_c').value:$('style').value}, single object centered, plain white background, no text. Aspect ratio 1:1.`;say('上方 Prompt 已換成此項目的盤面圖示版本')})));
+$('sn').textContent=all.find(s=>s.id===slot).n;
+const e=lib[slot];$('cands').replaceChildren(...(e?.list||[]).map((u,i)=>{const b=button('',i===e.use,()=>{e.use=i;save();draw()});b.innerHTML=`<img alt="候選 ${i+1}" width="96" height="96" style="object-fit:contain;display:block">${i===e.use?'套用中':'套用'}`;b.firstChild.src=u;return b}))}
+const shrink=async f=>{const im=await createImageBitmap(f),k=Math.min(1,384/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')};
+$('up').onchange=async e=>{const id=slot;try{for(const f of e.target.files){const u=await shrink(f),x=lib[id]??={list:[],use:0};x.list.push(u)}say('已加入')}catch(x){say('有檔案無法讀取')}e.target.value='';save();draw()};
+$('del').onclick=()=>{const x=lib[slot];if(!x)return;x.list.splice(x.use,1);x.use=0;if(!x.list.length)delete lib[slot];save();draw()};
+const down=(name,text)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()};
+$('expimg').onclick=()=>{down('images.js','window.IMAGES='+JSON.stringify(Object.fromEntries(Object.entries(lib).map(([k,v])=>[k,v.list[v.use]]))));say('請用下載的 images.js 覆蓋遊戲的 data/images.js')};
+$('bak').onclick=()=>down('image-library.json',JSON.stringify(lib));
+$('res').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const v of Object.values(d))if(!Array.isArray(v.list)||!v.list.every(u=>String(u).startsWith('data:image/')))throw 0;lib=d;save();draw();say('已還原')}catch(x){say('備份檔格式不符')}e.target.value=''};
+$('theme').addEventListener('change',draw);
+draw();
+try{const q=indexedDB.open('img-lib',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{db=q.result;const g=db.transaction('s').objectStore('s').get('lib');g.onsuccess=()=>{lib=g.result||lib;draw()}}}catch(e){}
+</script>
+</body>
+</html>
