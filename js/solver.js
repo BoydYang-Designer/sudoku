@@ -57,12 +57,14 @@ if(badMark.length)return{tech:null,fix:badMark.map(rc),text:'標示的格子不�
 L.all.forEach(i=>{if(at(i)===2)L.place(i)});L.all.forEach(i=>{if(at(i)===1)L.open[i]=false});
 if(!L.left(0).length)return null;
 const s=nextStep(L);if(!s)return null;
-const A=s.areas.map(g=>`「${areaName(g)}」`).join('、'),B=s.lines.map(([t,k])=>`第 ${k+1} ${t===1?'橫排':'直排'}`).join('、'),k=s.areas.length;
-const why={T2:()=>`${A}只剩這一格可以放。`,T3:()=>`${B}只剩這一格可以放。`,
+return{tech:s.tech,place:s.place!=null?[rc(s.place)]:[],kill:(s.kill||[]).map(rc),focus:s.focus.map(rc),
+text:`技巧 ${s.tech}「${TECHS[s.tech][0]}」：${explain(s,areaName).why}`}}
+// 把一步推理寫成白話。who 是要看的區域或排，why 是完整理由（提示與技巧練習共用）
+function explain(s,areaName){const k=s.areas.length,A=s.areas.map(g=>`「${areaName(g)}」`).join('、'),B=s.lines.map(([t,i])=>`第 ${i+1} ${t===1?'橫排':'直排'}`).join('、');
+const byLine=s.tech==='T3'||s.tech==='T5'||s.form==='lines'||!A,why={T2:()=>`${A}只剩這一格可以放。`,T3:()=>`${B}只剩這一格可以放。`,
 T4:()=>`${A}能放的格子全在${B}，所以這排的其他區都不能放。`,
 T5:()=>`${B}能放的格子全屬於${A}，所以這區在別排的格子都不能放。`,
 T6:()=>`不管${A||B}放在哪一格，都會擋到標示的格子，所以那裡不能放。`,
 multi:()=>s.form==='areas'?`${A}這 ${k} 區能放的格子只落在${B}，剛好占滿這 ${k} 排，所以這些排的其他區都不能放。`
 :`${B}這 ${k} 排能放的格子只屬於${A}，剛好用掉這 ${k} 區，所以這些區在別排的格子都不能放。`};
-return{tech:s.tech,place:s.place!=null?[rc(s.place)]:[],kill:(s.kill||[]).map(rc),focus:s.focus.map(rc),
-text:`技巧 ${s.tech}「${TECHS[s.tech][0]}」：${(why[s.tech]||why.multi)()}`}}
+return{who:byLine?B:A,why:(why[s.tech]||why.multi)()}}

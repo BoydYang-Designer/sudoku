@@ -1,7 +1,19 @@
 // 本機紀錄：瀏覽器自動暫存，另可匯出／匯入檔案
-const Store={data:{wins:0,best:{}},
-load(){try{this.merge(JSON.parse(localStorage.getItem('nm-save')))}catch(e){}},
-merge(d){if(!d||typeof d.best!=='object'||!d.best)throw Error('格式不符');this.data.wins=Math.max(this.data.wins,+d.wins||0);for(const[k,v]of Object.entries(d.best))if(+v>=0)this.data.best[k]=Math.min(+v,this.data.best[k]??Infinity)},
+// themes[主題] = {cleared 已過到第幾關, best {關卡: 秒}, saves {關卡: 玩到一半的盤面}}
+const Store={data:{wins:0,best:{},themes:{},last:'',lessons:{},settings:{sound:true,music:true,auto:false}},
+load(){try{const d=JSON.parse(localStorage.getItem('nm-save'));for(const k in this.data.settings)if(typeof d?.settings?.[k]==='boolean')this.data.settings[k]=d.settings[k];this.merge(d)}catch(e){}},
+theme(dir){return this.data.themes[dir]??={cleared:0,best:{},saves:{}}},
+// 匯入時取兩邊較好的紀錄，不會讓進度倒退。lessons 是練過的技巧。best 是改成關卡制之前的舊紀錄，只保留不使用
+merge(d){if(!d||typeof d.best!=='object'||!d.best)throw Error('格式不符');const D=this.data;
+D.wins=Math.max(D.wins,+d.wins||0);if(typeof d.last==='string')D.last=d.last;
+const low=(to,from)=>{for(const[k,v]of Object.entries(from||{}))if(+v>=0)to[k]=Math.min(+v,to[k]??Infinity)};low(D.best,d.best);
+for(const k in d.lessons||{})if(/^T[1-9]$/.test(k))(D.lessons??={})[k]=1;
+for(const[k,t]of Object.entries(d.themes||{})){const m=this.theme(k);m.cleared=Math.max(m.cleared,Math.floor(+t?.cleared)||0);low(m.best,t?.best);
+for(const[n,s]of Object.entries(t?.saves||{}))if(s&&typeof s.key==='string'&&/^[0-3]+$/.test(s.cells)&&+s.sec>=0)m.saves[n]??={key:s.key,cells:s.cells,sec:+s.sec}}},
 save(){try{localStorage.setItem('nm-save',JSON.stringify(this.data))}catch(e){}},
-win(k,sec){this.data.wins++;const b=Math.min(sec,this.data.best[k]??Infinity);this.data.best[k]=b;this.save();return b},
+// 過關：回傳最佳秒數。第一次過這關才累計次數與推進進度
+clear(dir,level,sec){const t=this.theme(dir);if(level>t.cleared){t.cleared=level;this.data.wins++}
+const b=t.best[level]=Math.min(sec,t.best[level]??Infinity);delete t.saves[level];this.save();return b},
+// 清除全部遊玩紀錄：進度、最佳時間、玩到一半的盤面、過關次數、技巧練習
+wipe(){Object.assign(this.data,{wins:0,best:{},themes:{},lessons:{}});this.save()},
 export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(this.data)],{type:'application/json'}));a.download='game-save.json';a.click()}};

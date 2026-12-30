@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>遊戲維護器</title>
 <style>body{font:15px/1.6 system-ui,sans-serif;max-width:900px;margin:auto;padding:12px;background:#f4f5fa;color:#1c2147}button,select,input,textarea{font:inherit;padding:5px 8px;margin:2px}textarea{width:100%;box-sizing:border-box;height:90px}.wrap{overflow-x:auto}td{border-bottom:1px solid #ccd;padding:4px 8px;white-space:nowrap}[aria-pressed=true]{background:#ffc933}[hidden]{display:none}img{object-fit:contain}</style></head><body>
 <h1>遊戲維護器</h1><div id="tabs"></div>
-<section id="p"><h2>題庫</h2><p>題目由程式產生並驗證唯一解，不需要 AI prompt。</p>
-<select id="lv"><option value="easy">簡單</option><option value="normal">一般</option></select><select id="sz"><option>5</option><option>6</option><option>7</option><option>8</option></select><input id="num" type="number" value="20" min="1" max="200" aria-label="題數"><button id="gen">產生題目</button><button id="clr">清空此類</button><button id="pexp">匯出 puzzles.js</button><p id="pinfo" role="status"></p></section>
+<section id="p"><h2>題庫</h2><p>建議用同資料夾的「產生題庫.bat」出題，速度快很多，也會自動存檔。這裡可以查看題庫，或少量加題後手動匯出。</p>
+<select id="pt" aria-label="主題"></select><select id="sz" aria-label="盤面"><option>5</option><option>6</option><option>7</option><option>8</option></select><select id="lv" aria-label="難度"><option value="easy">簡單</option><option value="medium">普通</option><option value="hard">困難</option></select><input id="num" type="number" value="5" min="1" max="50" aria-label="題數"><button id="gen">加在最後面</button><button id="clr">移除這次新增的</button><button id="pexp">匯出 puzzles.js</button><p id="pinfo" role="status"></p><div class="wrap"><table id="ptbl"></table></div></section>
 <section id="i" hidden><h2>圖庫</h2><select id="th"></select> <label><input type="checkbox" id="only">只看缺圖</label><p id="tot"></p><div class="wrap"><table id="tbl"></table></div>
 <h3>Prompt：<span id="sn"></span></h3>
 <select id="use"><option value="icon">盤面圖示</option><option value="album">圖鑑插圖</option></select>
@@ -20,17 +20,23 @@ const copy=(text,b)=>{const t=el('textarea',text);document.body.appendChild(t);t
 const down=(name,text)=>{const a=el('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()};
 [['p','題庫'],['i','圖庫'],['a','音效']].forEach(([id,n],k)=>{const b=btn(n,()=>{['p','i','a'].forEach(s=>$(s).hidden=s!==id);[...$('tabs').children].forEach(c=>c.setAttribute('aria-pressed',c===b))});b.setAttribute('aria-pressed',!k);$('tabs').appendChild(b)});
 // 題庫
-const bank=window.PUZZLES||{};let dirty=false,busy=false;
-const pinfo=m=>$('pinfo').textContent=(m?m+'｜':'')+'目前題庫：'+(Object.entries(bank).filter(([,v])=>v.length).map(([k,v])=>`${k} ${v.length}題`).join('、')||'空（遊戲即時出題）');
-$('gen').onclick=()=>{const n=+$('sz').value,lv=$('lv').value;if(busy)return;if(lv==='easy'&&n>6)return pinfo('簡單只支援 5、6');let left=Math.min(200,+$('num').value||0),tries=left*3;const list=bank[lv+n]??=[],seen=new Set(list.map(p=>JSON.stringify(p.regions)));busy=true;
-(function step(){if(left<=0||tries--<=0){busy=false;return pinfo('完成')}const p=lv==='easy'?generateEasy(n):generate(n),k=JSON.stringify(p.regions);if(!seen.has(k)){seen.add(k);list.push(p);left--;dirty=true}pinfo(`產生中，剩 ${left}`);setTimeout(step)})()};
-$('clr').onclick=()=>{if(busy)return;delete bank[$('lv').value+$('sz').value];dirty=true;pinfo('已清空，匯出後生效')};
-$('pexp').onclick=()=>{down('puzzles.js','window.PUZZLES='+JSON.stringify(bank));dirty=false;pinfo('請覆蓋 data/puzzles.js')};
+const bank=window.PUZZLES||{},old={},LV={easy:'簡單',medium:'普通',hard:'困難'};let dirty=false,busy=false;
+for(const[k,t]of Object.entries(THEMES)){bank[k]??=[];old[k]=bank[k].length;$('pt').add(new Option(t.title,k))}
+const pinfo=m=>{$('pinfo').textContent=(m?m+'｜':'')+'目前：'+Object.keys(THEMES).map(k=>`${THEMES[k].title} ${bank[k].length} 關`).join('、');
+const list=bank[$('pt').value],rows=[];list.forEach((p,i)=>{const r=rows.at(-1);if(r&&r.size===p.size&&r.level===p.level)r.to=i+1;else rows.push({size:p.size,level:p.level,from:i+1,to:i+1})});
+$('ptbl').replaceChildren(row(['關卡','盤面','難度','題數']),...rows.map(r=>row([`${r.from}～${r.to}`,`${r.size}×${r.size}`,LV[r.level]||r.level,String(r.to-r.from+1)])))};
+$('pt').onchange=()=>pinfo();
+$('gen').onclick=()=>{if(busy)return;const n=+$('sz').value,lv=$('lv').value,list=bank[$('pt').value];let left=Math.min(50,+$('num').value||0);
+const seen=new Set(Object.values(bank).flat().map(p=>p.regions.join('')));busy=true;pinfo(`產生中，剩 ${left}`);
+setTimeout(function step(){if(left<=0){busy=false;return pinfo('完成，匯出後才會生效')}const p=generateLevel(n,lv),regions=p.regions.map(r=>r.join(''));
+if(!seen.has(regions.join(''))){seen.add(regions.join(''));list.push({size:n,level:lv,regions,solution:p.solution});left--;dirty=true}pinfo(`產生中，剩 ${left}`);setTimeout(step)})};
+$('clr').onclick=()=>{if(busy)return;for(const k in old)bank[k].length=old[k];dirty=false;pinfo('已移除這次新增的題目')};
+$('pexp').onclick=()=>{down('puzzles.js','// 關卡題庫，由 tools/make_puzzles.py 或 tools/admin.html 產生。第 1 筆就是第 1 關，已上線的請勿改順序\nwindow.PUZZLES={\n'+Object.keys(THEMES).map(k=>JSON.stringify(k)+':[\n'+bank[k].map(p=>JSON.stringify(p)).join(',\n')+'\n]').join(',\n')+'\n};\n');dirty=false;pinfo('請覆蓋 data/puzzles.js')};
 window.onbeforeunload=()=>dirty?true:undefined;
 // 圖庫
 let lib={},db,slot;const found={};
 for(const[k,t]of Object.entries(THEMES))$('th').add(new Option(t.title+(t.items.length<8?'（不足 8 項）':''),k));
-const slots=k=>{const t=THEMES[k];return(t.file?[[t.file,t.title+'棋子']]:t.items.map(x=>[x[3],x[0]])).concat([['mark','打叉']]).map(([f,n])=>({id:k+'/'+f,f:f+'.png',dir:'images/'+k,n,en:f==='mark'?t.markEn||'small cross marker':t.en?.[f]||f,bg:t.bg||t.title}))};
+const slots=k=>{const t=THEMES[k];return(t.file?t.chapters.map(c=>[c.file||t.file,c.name]):t.items.map(x=>[x[3],x[0]])).concat([['mark','打叉']]).map(([f,n])=>({id:k+'/'+f,f:f+'.png',dir:'images/'+k,n,en:f==='mark'?t.markEn||'small cross marker':t.en?.[f]||f,bg:t.bg||t.title}))};
 const state=x=>window.IMAGES?.[x.id]?'已有（images.js）':found[x.id]?'已有（資料夾）':lib[x.id]?.list.length?'圖庫有圖，未匯出':'缺圖';
 const save=()=>{if(!db)return $('im').textContent='無法自動保存，請備份';db.transaction('s','readwrite').objectStore('s').put(lib,'lib')};
 function text(){const s=slots($('th').value).find(x=>x.id===slot),m=$('more').value;$('sn').textContent=s.n;
@@ -48,7 +54,7 @@ $('bak').onclick=()=>down('image-library.json',JSON.stringify(lib));
 $('res').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Object.values(d).every(v=>v.list.every(u=>String(u).startsWith('data:image/'))))throw 0;lib=d;save();draw()}catch(x){$('im').textContent='備份格式不符'}e.target.value=''};
 for(const x of Object.keys(THEMES).flatMap(slots)){const m=new Image();m.onload=()=>{found[x.id]=true;draw()};m.src=`../${x.dir}/${x.f}`}
 // 音效
-for(const[path,use,ok,pr]of[['audio/sfx/place.mp3','放置棋子',1,'short cheerful pop, under 0.3 seconds'],['audio/sfx/mark.mp3','打叉／清除',1,'very soft click, under 0.2 seconds'],['audio/sfx/win.mp3','過關',1,'happy victory jingle, 2 seconds'],['audio/sfx/error.mp3','放錯衝突（遊戲尚未支援）',0,'gentle low buzz, 0.3 seconds'],['audio/bgm/theme.mp3','背景音樂（遊戲尚未支援）',0,'light seamless looping puzzle game music, no vocals']]){const s=el('span','缺檔'),a=new Audio('../'+path);a.onloadedmetadata=()=>s.textContent='已有';
+for(const[path,use,ok,pr]of[['audio/sfx/place.mp3','放置棋子',1,'short cheerful pop, under 0.3 seconds'],['audio/sfx/mark.mp3','打叉／清除',1,'very soft click, under 0.2 seconds'],['audio/sfx/win.mp3','過關',1,'happy victory jingle, 2 seconds'],['audio/sfx/error.mp3','放錯衝突',1,'gentle low buzz, 0.3 seconds'],['audio/bgm/theme.mp3','背景音樂',1,'light seamless looping puzzle game music, no vocals']]){const s=el('span','缺檔'),a=new Audio('../'+path);a.onloadedmetadata=()=>s.textContent='已有';
 $('snd').appendChild(row([use,path,s,btn('試聽',()=>a.play().catch(()=>s.textContent='缺檔')),btn('複製檔名',b=>copy(path.split('/').pop(),b)),btn('複製 Prompt',b=>copy(pr,b))]))}
 pinfo();draw();
 try{const q=indexedDB.open('img-lib',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{db=q.result;const g=db.transaction('s').objectStore('s').get('lib');g.onsuccess=()=>{lib=g.result||lib;draw()}}}catch(e){}

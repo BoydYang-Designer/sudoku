@@ -50,6 +50,8 @@ button.big{font-size:1.25rem;min-height:56px;width:min(100%,260px)}
 .card{background:var(--card);color:var(--card-ink);border-radius:18px;padding:16px;margin:18px auto;max-width:420px;box-shadow:0 8px 24px #0004}
 .card button,.card .file{box-shadow:0 0 0 2px #0002,0 4px 0 #0003}
 .card button.primary{box-shadow:0 4px 0 var(--main-edge)}
+.card button.danger{color:#b3261e}
+.card button.danger.sure{background:#b3261e;color:#fff}
 .file{display:inline-flex;align-items:center;position:relative}
 .file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 
@@ -73,7 +75,7 @@ button.big{font-size:1.25rem;min-height:56px;width:min(100%,260px)}
 #cover-icon{display:grid;place-items:center;width:128px;height:128px;margin:0 auto 10px;border-radius:50%;background:var(--card);font-size:76px;line-height:1}
 #cover h2{font-size:1.8rem;letter-spacing:.1em}
 #cover p{margin:6px 0 10px}
-#cover-items{font-size:1.5rem;white-space:nowrap;overflow:hidden}
+#cover-progress{font-weight:700}
 #themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 16px}
 #themes button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;background:var(--card);color:var(--card-ink);border:4px solid transparent}
 #themes button[aria-pressed=true]{border-color:var(--bulb);background:var(--sign);color:var(--sign-ink)}
@@ -90,15 +92,15 @@ button.big{font-size:1.25rem;min-height:56px;width:min(100%,260px)}
 }
 
 /* ===== 遊戲畫面 ===== */
-body[data-theme] section#s-game{--board:max(280px,min(100vw - 24px,560px,100vh - 390px));--board:max(280px,min(100vw - 24px,560px,100dvh - 390px))}
-body:has(#s-game:not([hidden])){padding-top:56px;padding-bottom:12px}
+body[data-theme] :is(#s-game,#s-lesson){--board:max(280px,min(100vw - 24px,560px,100vh - 390px));--board:max(280px,min(100vw - 24px,560px,100dvh - 390px))}
+body:has(:is(#s-game,#s-lesson):not([hidden])){padding-top:56px;padding-bottom:12px}
 header{display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:var(--board);margin:0 auto}
 header button{padding:8px 10px;white-space:nowrap}
 header .sign{padding:7px}
 header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
-.options{margin:12px auto 0}
-.options select{min-height:40px;padding:6px 10px}
-#board{display:grid;grid-template-columns:repeat(6,1fr);width:var(--board);margin:12px auto 0;border:5px solid var(--frame);outline:3px solid var(--bulb);border-radius:10px;overflow:hidden;background:#000;box-shadow:0 10px 28px #0006;touch-action:none;user-select:none;-webkit-user-select:none}
+#chapter{margin:12px auto 0;font-weight:700}
+.cell .tag{position:absolute;left:4%;top:4%;font-size:calc(var(--board) / var(--n,6) * .32);line-height:1;pointer-events:none}
+.board{display:grid;grid-template-columns:repeat(6,1fr);width:var(--board);margin:12px auto 0;border:5px solid var(--frame);outline:3px solid var(--bulb);border-radius:10px;overflow:hidden;background:#000;box-shadow:0 10px 28px #0006;touch-action:none;user-select:none;-webkit-user-select:none}
 .cell{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;min-width:0;min-height:0;overflow:hidden;padding:0;border:1px solid #0004;border-radius:0;box-shadow:none;color:#222;line-height:1;font-weight:400;
   font-size:calc(var(--board) / var(--n,6) * .6);-webkit-tap-highlight-color:transparent}
 .cell.t{border-top:3px solid #24140c}.cell.l{border-left:3px solid #24140c}
@@ -113,42 +115,44 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 .cell.h-place,.cell.h-fix{animation:blink .8s ease-in-out 3}
 .cell:focus-visible{outline-offset:-5px;outline-color:#111}
 .cell.pop{animation:pop .18s ease-out}
-#msg{min-height:3em;max-width:var(--board);margin:12px auto 4px;font-weight:700;line-height:1.5}
+.msg{min-height:3em;max-width:var(--board);margin:12px auto 4px;font-weight:700;line-height:1.5}
 .actions{flex-wrap:nowrap;max-width:var(--board);margin:0 auto}
 .actions button{flex:1;min-height:52px;font-size:1.1rem}
 .help{font-size:.85rem;max-width:var(--board);margin:14px auto 0;padding:6px 10px;border-radius:10px;background:var(--card);color:var(--card-ink)}
 
 /* 預留三行提示文字，按提示時下方按鈕不會跳動 */
-@media (min-height:760px){#msg{min-height:4.5em}}
+@media (min-height:760px){.msg{min-height:4.5em}}
 /* 圖例只在盤面有提示時出現，取代操作說明 */
 .legend{display:none;justify-content:center;gap:4px 12px;flex-wrap:wrap;font-size:.85rem;max-width:var(--board);margin:14px auto 0;padding:6px 8px;border-radius:10px;background:var(--card);color:var(--card-ink)}
 .legend span{display:inline-flex;align-items:center;gap:4px}
 .legend i{width:20px;height:20px;background-color:#f6b35b}
-#board:has(.h-focus,.h-fix)~.legend{display:flex}
-#board:has(.h-focus,.h-fix)~.help{display:none}
+.board:has(.h-focus,.h-fix)~.legend{display:flex}
+.board:has(.h-focus,.h-fix)~.help{display:none}
 
 /* 矮螢幕：收緊間距，盡量不用捲動 */
 @media (max-height:700px){
-  body:has(#s-game:not([hidden])){padding-top:30px}
-  body:has(#s-game:not([hidden]))::before{opacity:.5}
-  .options{margin-top:6px}
-  #board{margin-top:8px}
-  #msg{min-height:1.5em;margin:6px auto}
+  body:has(:is(#s-game,#s-lesson):not([hidden])){padding-top:30px}
+  body:has(:is(#s-game,#s-lesson):not([hidden]))::before{opacity:.5}
+  #chapter{margin-top:6px}
+  .board{margin-top:8px}
+  .msg{min-height:1.5em;margin:6px auto}
   .actions button{min-height:46px}
   .help{margin-top:8px;font-size:.75rem}
 }
 
 /* ===== 過關畫面 ===== */
-#win{position:fixed;inset:0;z-index:10;display:flex;overflow:auto;padding:16px;background:#0009}
-#win .card{margin:auto;width:min(100%,340px);border:5px solid var(--sign);outline:3px solid var(--bulb);animation:rise .3s ease-out;position:relative}
-#win-icon{width:96px;height:96px;margin:0 auto;display:grid;place-items:center;font-size:68px;line-height:1}
-#win h2{font-size:1.9rem;color:var(--sign);margin:6px 0;letter-spacing:.08em}
+.modal{position:fixed;inset:0;z-index:10;display:flex;overflow:auto;padding:16px;background:#0009}
+.modal .card{margin:auto;width:min(100%,340px);border:5px solid var(--sign);outline:3px solid var(--bulb);animation:rise .3s ease-out;position:relative}
+.modal-icon{width:96px;height:96px;margin:0 auto;display:grid;place-items:center;font-size:68px;line-height:1}
+.modal h2{font-size:1.9rem;color:var(--sign);margin:6px 0;letter-spacing:.08em}
 #win dl{display:flex;justify-content:center;gap:12px;margin:12px 0 18px}
 #win dl div{flex:1;background:#0000000f;border-radius:12px;padding:8px}
 #win dt{font-size:.85rem}
 #win dd{margin:0;font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
-#win .bar{margin-top:14px}
-#win-note{margin:-6px 0 14px;font-size:.9rem}
+.modal .bar{margin-top:14px}
+#win-note,#intro-text{margin:4px 0 0;font-weight:700;white-space:pre-line}
+#intro-text{margin:8px 0 18px}
+.modal-icon{grid-auto-flow:column}.modal-icon.pair{width:auto;font-size:60px;gap:10px}.modal-icon small{font-size:1.4rem}
 #confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall 2.4s ease-in forwards}
 
@@ -157,8 +161,36 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 @keyframes rise{from{transform:translateY(24px);opacity:0}}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}#confetti{display:none}}
-/* 下拉選單固定在同一行 */
-.options{flex-wrap:nowrap;max-width:420px;gap:6px}
-.options select{min-width:0;padding-left:6px;padding-right:2px;font-size:.95rem}
-#size{flex:none}
+/* ===== 技巧練習 ===== */
+#lessons{display:grid;gap:10px;margin:18px auto;max-width:420px}
+#lessons button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;text-align:left;min-height:56px}
+#lessons button.now{background:var(--main);color:var(--main-ink);box-shadow:0 4px 0 var(--main-edge)}
+#lessons small{font-weight:400}
+.idea{max-width:var(--board);margin:12px auto 0;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--card-ink);line-height:1.5;text-align:left}
+
+/* ===== 關卡列表 ===== */
+#s-levels,#s-practice{--board:560px}
+.gap{width:60px}
+.chapter{margin:18px auto;padding:12px;border-radius:18px;background:var(--card);color:var(--card-ink)}
+.chapter h2{margin-bottom:10px}
+.chapter div{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.chapter button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;padding:4px;background:#fff;color:#222;box-shadow:0 0 0 2px #0002,0 3px 0 #0003;font-size:1.15rem}
+.chapter button.now{background:var(--main);color:var(--main-ink);box-shadow:0 3px 0 var(--main-edge)}
+.chapter small{font-size:.72rem;font-weight:400}
 body:has(#s-theme:not([hidden])){padding-bottom:12px}
+
+/* ===== 設定 ===== */
+#settings h2{margin:4px 0 8px}
+#settings .note{margin:10px 0 14px;font-size:.85rem}
+#settings [aria-pressed=true]{background:var(--main);color:var(--main-ink)}
+/* 手機瀏海與底部橫條：內容不被遮住 */
+body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+@supports(padding:max(0px)){.modal{padding-bottom:max(16px,env(safe-area-inset-bottom))}}
+/* 手機橫放：盤面在左，按鈕在右 */
+@media (orientation:landscape) and (max-height:500px){
+  body:has(:is(#s-game,#s-lesson):not([hidden])){padding-top:12px}
+  body[data-theme] :is(#s-game,#s-lesson){--board:min(100dvh - 34px,52vw);max-width:920px;display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-content:start}
+  :is(#s-game,#s-lesson)>*{grid-column:2;max-width:none;width:100%}
+  :is(#s-game,#s-lesson)>.board{grid-column:1;grid-row:1/span 8;width:var(--board);margin:0}
+  .actions button{min-height:44px}
+}

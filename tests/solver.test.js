@@ -1,6 +1,6 @@
 // 出題器與解題器測試。雙擊 tests/index.html，或執行 node tests/solver.test.js
-if(typeof require==='function'){const fs=require('fs'),path=require('path'),vm=require('vm');
-for(const f of ['solver.js','generator.js'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f),'utf8'))}
+if(typeof require==='function'){globalThis.window=globalThis;const fs=require('fs'),path=require('path'),vm=require('vm');
+for(const f of ['js/solver.js','js/generator.js','js/storage.js','data/themes.js','data/puzzles.js','data/lessons.js'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'))}
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
 // 用另一套寫法核對每一步推理是否符合該技巧的定義
 function checkStep(reg,sol,L,s){const n=reg.length,R=i=>i/n|0,C=i=>i%n,G=i=>reg[R(i)][C(i)],line=([t,k])=>i=>(t===1?R(i):C(i))===k;
@@ -33,7 +33,29 @@ w=e();w[a][b]=2;h=findHint(reg,w,sol);check(h.fix?.length===1&&h.fix[0][1]===b,'
 return `共 ${Date.now()-t0} 毫秒，單題出題最慢 ${max} 毫秒`}]);
 // T9 在隨機題中很少見，固定放兩題確保每次都測到
 const T9_CASES=[{regions:[[2,2,1,1,0,0],[2,2,1,1,1,1],[2,2,1,4,1,1],[2,3,3,4,4,4],[2,5,5,4,4,4],[5,5,5,4,4,4]],solution:[5,3,0,2,4,1]},{regions:[[0,0,1,1,1,1],[0,1,1,1,1,1],[0,2,2,3,1,4],[3,3,3,3,3,4],[3,3,4,4,4,4],[5,5,5,4,4,4]],solution:[0,4,1,3,5,2]}];
-TESTS.push(['T2～T9 都有實際測到',()=>{for(const {regions:reg,solution:sol} of T9_CASES){const L=createLogic(reg);let s;while(L.left(0).length){s=nextStep(L);check(s,'T9 題解不完');checkStep(reg,sol,L,s);seen[s.tech]=(seen[s.tech]||0)+1;applyStep(L,s)}}
+TESTS.push(['T2～T9 都有實際測到',()=>{const fromLessons=LESSONS.flatMap(x=>x.boards).map(b=>{const regions=b.regions.map(r=>[...r].map(Number)),L=createLogic(regions),solution=[];let s;while((s=nextStep(L))){if(s.place!=null)solution[s.place/L.n|0]=s.place%L.n;applyStep(L,s)}return{regions,solution}});
+for(const {regions:reg,solution:sol} of [...T9_CASES,...fromLessons]){const L=createLogic(reg);let s;while(L.left(0).length){s=nextStep(L);check(s,'T9 題解不完');checkStep(reg,sol,L,s);seen[s.tech]=(seen[s.tech]||0)+1;applyStep(L,s)}}
 for(const t in TECHS)check(seen[t],t+' 沒測到');return Object.entries(seen).sort().map(([k,v])=>k+' '+v+' 次').join('、')}]);
+// 題庫：每一關都重新驗證，包含 Python 產生的題目
+for(const [key,t] of Object.entries(THEMES))TESTS.push([`題庫 ${t.title}：唯一解、難度、區域相連、難度不倒退`,()=>{const list=PUZZLES[key]||[],rank={easy:0,medium:1,hard:2};check(list.length>=60,'少於 60 關');
+check(t.chapters.length&&t.chapters.every((c,i)=>!i||c.to>t.chapters[i-1].to),'章節順序不對');
+list.forEach((p,i)=>{const at=`第 ${i+1} 關`,n=p.size,reg=p.regions.map(r=>[...r].map(Number));check(reg.length===n&&reg.every(r=>r.length===n)&&new Set(reg.flat()).size===n,at+' 尺寸不對');
+check(countSolutions(reg)===1,at+' 解不唯一');check(gradePuzzle(reg)===p.level,at+' 難度不符');
+check(new Set(p.solution).size===n&&new Set(p.solution.map((c,r)=>reg[r][c])).size===n&&p.solution.every((c,r)=>!r||Math.abs(c-p.solution[r-1])>1),at+' 解答不合規則');
+for(let g=0;g<n;g++){const cells=[];reg.forEach((r,a)=>r.forEach((x,c)=>x===g&&cells.push(a*n+c)));const seenCells=new Set([cells[0]]);for(const q of seenCells)for(const x of cells)if(Math.abs((q/n|0)-(x/n|0))+Math.abs(q%n-x%n)===1)seenCells.add(x);check(seenCells.size===cells.length,at+' 區域斷開')}
+const prev=list[i-1];if(i&&i<60)check(n>prev.size||(n===prev.size&&rank[p.level]>=rank[prev.level]),at+' 難度倒退')});return `${list.length} 關`}]);
+TESTS.push(['題庫沒有重複的題目',()=>{const all=Object.values(PUZZLES).flat().map(p=>p.regions.join('/'));check(new Set(all).size===all.length,'有重複');return `共 ${all.length} 關`}]);
+TESTS.push(['進度：過關推進、重玩不倒退、匯入取較好的紀錄、清除',()=>{const keep=Store.data,save=Store.save;Store.save=()=>{};try{Store.data={wins:0,best:{},themes:{},last:'',lessons:{}};
+Store.clear('police',1,50);Store.clear('police',2,40);check(Store.clear('police',1,70)===50,'最佳時間錯');check(Store.theme('police').cleared===2&&Store.data.wins===2,'重玩影響進度');check(Store.theme('market').cleared===0,'主題沒有分開');
+Store.merge({wins:1,best:{easy5:9},themes:{police:{cleared:1,best:{2:30}},market:{cleared:5,best:{},saves:{6:{key:'x',cells:'0120',sec:3},7:{key:'x',cells:'<b>',sec:3}}}}});
+check(Store.theme('police').cleared===2&&Store.theme('police').best[2]===30&&Store.theme('market').cleared===5,'匯入合併錯');check(Store.theme('market').saves[6]&&!Store.theme('market').saves[7],'壞的盤面沒擋下');
+Store.data.last='market';Store.wipe();check(Store.theme('police').cleared===0&&!Store.theme('market').saves[6]&&Store.data.wins===0&&Store.data.last==='market','清除紀錄不完整');
+let bad=false;try{Store.merge({})}catch(e){bad=true}check(bad,'錯誤格式沒擋下');Store.merge({wins:9,best:{easy5:3}});check(Store.data.wins===9,'舊紀錄檔不能匯入');return '正常'}finally{Store.data=keep;Store.save=save}}]);
+TESTS.push(['技巧練習：每題都真的需要所教的技巧',()=>{check(LESSONS.map(x=>x.tech).join()==='T1,T2,T3,T4,T5,T6,T7,T8,T9','技巧不齊');let c=0;
+for(const x of LESSONS)for(const q of x.boards){c++;const reg=q.regions.map(r=>[...r].map(Number)),n=reg.length,cells=[...q.cells.join('')].map(Number),L=createLogic(reg),at=x.tech+' 練習題';
+check(countSolutions(reg)===1,at+'解不唯一');const sol=[];(function go(r){if(r===n)return true;for(let k=0;k<n;k++)if(!sol.includes(k)&&(!r||Math.abs(k-sol[r-1])>1)&&!sol.some((a,b)=>reg[b][a]===reg[r][k])){sol.push(k);if(go(r+1))return true;sol.pop()}return false})(0);
+cells.forEach((v,i)=>check(v===0||(v===2)===(sol[i/n|0]===i%n),at+'盤面有錯叉或錯放'));
+if(x.tech==='T1'){check(cells.filter(v=>v===2).length===1&&!cells.includes(1),at+'盤面不對');continue}
+cells.forEach((v,i)=>{if(v===2)L.place(i)});cells.forEach((v,i)=>{if(v===1)L.open[i]=false});const s=nextStep(L);check(s?.tech===x.tech,at+'不需要這個技巧');checkStep(reg,sol,L,s)}return c+' 題'}]);
 function runTest([name,fn]){try{return{ok:true,text:`通過｜${name}｜${fn()}`}}catch(e){return{ok:false,text:`失敗｜${name}｜${e.message}`}}}
 if(typeof require==='function'){const only=process.argv[2];let bad=0;for(const t of TESTS){if(only&&!t[0].startsWith(only))continue;const r=runTest(t);console.log(r.text);bad+=!r.ok}process.exitCode=bad?1:0}

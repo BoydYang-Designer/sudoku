@@ -1,3 +1,6 @@
-請用以下檔名（PNG）：
-mark.png
-police.png
+每章一張棋子圖（PNG，缺圖時用表情符號）：
+police.png（第 1 章 巡警）
+detective.png（第 2 章 刑警）
+swat.png（第 3 章 特警）
+chief.png（第 4 章 局長）
+mark.png（打叉）

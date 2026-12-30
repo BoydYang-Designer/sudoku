@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>解謎樂園</title><link rel="stylesheet" href="css/style.css"></head><body data-theme="market">
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>解謎樂園</title><link rel="stylesheet" href="css/style.css"></head><body data-theme="market">
 
 <section id="s-login">
 <div class="sign hero"><h1>解謎樂園</h1></div>
@@ -13,33 +13,60 @@
 <button id="gear" aria-label="設定與紀錄" aria-expanded="false" aria-controls="settings">⚙️</button>
 <div class="sign"><h1>選擇主題</h1></div>
 <div id="settings" class="card" hidden>
-<h2>設定與紀錄</h2>
-<div class="bar"><button id="sound">音效：開</button><button id="exp">匯出紀錄檔</button><label class="file">匯入紀錄檔<input type="file" id="imp" accept=".json"></label></div>
+<h2>設定</h2>
+<div class="bar"><button id="sound"></button><button id="music"></button><button id="auto"></button></div>
+<p class="note">自動打叉：放下棋子後，同排、同區和周圍的空格會自動打叉。</p>
+<h2>紀錄</h2>
+<div class="bar"><button id="exp">匯出紀錄檔</button><label class="file">匯入紀錄檔<input type="file" id="imp" accept=".json"></label><button id="wipe" class="danger">清除遊玩紀錄</button></div>
 <p id="info" role="status"></p>
 </div>
-<div id="cover" aria-live="polite"><div id="cover-icon" aria-hidden="true"></div><h2 id="cover-title"></h2><p id="cover-text"></p><div id="cover-items" aria-hidden="true"></div></div>
+<div id="cover" aria-live="polite"><div id="cover-icon" aria-hidden="true"></div><h2 id="cover-title"></h2><p id="cover-text"></p><p id="cover-progress"></p></div>
 <div id="themes" role="group" aria-label="主題"></div>
-<p><button id="go" class="primary big">開始</button></p>
-<p><button id="home">回首頁</button></p>
+<p><button id="go" class="primary big"></button></p>
+<div class="bar"><button id="to-practice">技巧練習</button><button id="list">關卡列表</button><button id="home">回首頁</button></div>
+</section>
+<section id="s-levels" hidden>
+<header><button id="levels-back">返回</button><div class="sign"><h1>關卡列表</h1></div><span class="gap"></span></header>
+<div id="levels"></div>
+</section>
+<section id="s-practice" hidden>
+<header><button id="practice-back">返回</button><div class="sign"><h1>技巧練習</h1></div><span class="gap"></span></header>
+<p>想練再練，不影響關卡進度。</p>
+<div id="lessons"></div>
+</section>
+<section id="s-lesson" hidden>
+<header><button id="lesson-back">返回</button><div class="sign"><h1 id="lesson-title"></h1></div><span class="gap"></span></header>
+<p id="lesson-idea" class="idea"></p>
+<div id="lesson-board" class="board"></div>
+<p id="lesson-msg" class="msg" role="status"></p>
+<div class="bar actions"><button id="lesson-show">看依據</button><button id="lesson-next" class="primary">下一題</button></div>
 </section>
 <section id="s-game" hidden>
-<header><button id="back">回選單</button><div class="sign"><h1 id="title"></h1></div><button id="new">新題目</button></header>
-<div class="bar options"><select id="level" aria-label="難度"><option value="easy">簡單</option><option value="medium">普通</option><option value="hard">困難</option></select><select id="size" aria-label="盤面大小"><option value="5">5×5</option><option value="6" selected>6×6</option><option value="7">7×7</option><option value="8">8×8</option></select></div>
-<div id="board"></div>
-<p id="msg" role="status"></p>
+<header><button id="back">選單</button><div class="sign"><h1 id="title"></h1></div><button id="to-levels">關卡</button></header>
+<p id="chapter"></p>
+<div id="board" class="board"></div>
+<p id="msg" class="msg" role="status"></p>
 <div class="bar actions"><button id="undo">復原</button><button id="hint" class="primary">提示</button><button id="reset">重來</button></div>
 <p class="legend"><span><i class="h-place"></i>可放</span><span><i class="h-kill"></i>可打叉</span><span><i class="h-focus"></i>推理依據</span><span><i class="h-fix"></i>要改正</span></p>
 <p class="help">點一下打叉，再點一下放置，第三下清除。按住拖曳可連續打叉。</p>
 </section>
-<div id="win" hidden>
+<div id="win" class="modal" hidden>
 <div id="confetti" aria-hidden="true"></div>
 <div class="card" role="dialog" aria-modal="true" aria-labelledby="win-title">
-<div id="win-icon" aria-hidden="true"></div>
+<div class="modal-icon" id="win-icon" aria-hidden="true"></div>
 <h2 id="win-title"></h2>
+<p id="win-note"></p>
 <dl><div><dt>本次</dt><dd id="win-time"></dd></div><div><dt>最佳</dt><dd id="win-best"></dd></div></dl>
-<p id="win-note" hidden>重玩同一題，不計入紀錄</p>
-<button id="again" class="primary big">再來一題</button>
-<div class="bar"><button id="view">看盤面</button><button id="menu">回選單</button></div>
+<button id="next" class="primary big"></button>
+<div class="bar"><button id="view">看盤面</button><button id="win-levels">關卡列表</button></div>
 </div>
 </div>
-<script src="data/themes.js"></script><script src="data/images.js"></script><script src="data/puzzles.js"></script><script src="js/solver.js"></script><script src="js/generator.js"></script><script src="js/board.js"></script><script src="js/storage.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script></body></html>
+<div id="intro" class="modal" hidden>
+<div class="card" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+<div class="modal-icon" id="intro-icon" aria-hidden="true"></div>
+<h2 id="intro-title"></h2>
+<p id="intro-text"></p>
+<button id="intro-go" class="primary big">出發</button>
+</div>
+</div>
+<script src="data/themes.js"></script><script src="data/images.js"></script><script src="data/puzzles.js"></script><script src="data/lessons.js"></script><script src="js/solver.js"></script><script src="js/board.js"></script><script src="js/storage.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script><script src="js/practice.js"></script></body></html>
