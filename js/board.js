@@ -6,7 +6,7 @@ reg.forEach((row,r)=>row.forEach((g,c)=>{const b=document.createElement('button'
 if(r&&reg[r-1][c]!==g)b.classList.add('t');if(c&&reg[r][c-1]!==g)b.classList.add('l');
 if(v===2&&s.some(([a,d])=>(a!==r||d!==c)&&(a===r||d===c||reg[a][d]===g||(Math.abs(a-r)<2&&Math.abs(d-c)<2))))b.classList.add('bad');
 if(hint&&hint[0]===r&&hint[1]===c)b.classList.add('hint');
-b.style.background=stalls[g][2];b.textContent=v===2?stalls[g][1]:v===1?'✕':'';b.setAttribute('aria-label',`${r+1}行${c+1}列 ${stalls[g][0]}`);
+b.style.background=stalls[g][2];b.textContent=v===2?(stalls[g][4]||stalls[g][1]):v===1?'✕':'';if(v===2&&stalls[g][3]){b.textContent='';const m=new Image();m.src=stalls[g][3];m.style.width='100%';m.alt=stalls[g][0];b.appendChild(m)}b.setAttribute('aria-label',`${r+1}行${c+1}列 ${stalls[g][0]}`);
 b.onclick=e=>{if(e.detail===0)cycle(r,c)};/* 僅鍵盤 */el.appendChild(b)}))}
 const solved=()=>state.every((row,r)=>row.every((v,c)=>(v===2)===(puzzle.solution[r]===c)));
 const changed=(r,c)=>{draw();onChange(state[r][c],solved())};

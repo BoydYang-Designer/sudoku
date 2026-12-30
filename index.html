@@ -1,5 +1,7 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>夜市喬攤位</title><link rel="stylesheet" href="css/style.css"></head>
-<body><h1>夜市喬攤位</h1>
-<div class="bar"><select id="size" aria-label="盤面大小"><option>5</option><option selected>6</option><option>7</option><option>8</option></select><button id="new">新題目</button><button id="undo">復原</button><button id="reset">重來</button><button id="hint">提示</button><button id="sound">音效：開</button></div>
-<div id="board"></div><p id="msg" role="status"></p><p>點一下打叉，再點一下放攤位，第三下清除。按住拖曳可連續打叉。</p>
-<script src="data/stalls.js"></script><script src="js/solver.js"></script><script src="js/generator.js"></script><script src="js/board.js"></script><script src="js/storage.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script></body></html>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>解謎樂園</title><link rel="stylesheet" href="css/style.css"></head><body>
+<section id="s-login"><h1>解謎樂園</h1><p><input placeholder="帳號" disabled> <input type="password" placeholder="密碼" disabled></p><p><button disabled>雲端登入（尚未開放）</button></p><p><button id="local">本機遊玩</button></p></section>
+<section id="s-theme" hidden><h1>選擇主題</h1><div id="themes"></div><h2>設定與紀錄</h2><div class="bar"><button id="sound">音效：開</button><button id="exp">匯出紀錄檔</button><label class="file">匯入紀錄檔 <input type="file" id="imp" accept=".json"></label></div><p id="info" role="status"></p><button id="home">回首頁</button></section>
+<section id="s-game" hidden><h1 id="title"></h1>
+<div class="bar"><button id="back">換主題</button><select id="level" aria-label="難度"><option value="easy">簡單</option><option value="normal">一般（不分級）</option></select><select id="size" aria-label="盤面大小"><option>5</option><option selected>6</option><option>7</option><option>8</option></select><button id="new">新題目</button><button id="undo">復原</button><button id="reset">重來</button><button id="hint">提示</button></div>
+<div id="board"></div><p id="msg" role="status"></p><p>點一下打叉，再點一下放置，第三下清除。按住拖曳可連續打叉。</p></section>
+<script src="data/themes.js"></script><script src="js/solver.js"></script><script src="js/generator.js"></script><script src="js/board.js"></script><script src="js/storage.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script></body></html>
