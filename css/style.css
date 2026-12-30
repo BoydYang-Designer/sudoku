@@ -102,7 +102,7 @@ button.big{font-size:1.25rem;min-height:56px;width:min(100%,260px)}
 /* ===== 遊戲畫面 ===== */
 body[data-theme] :is(#s-game,#s-lesson){--board:max(280px,min(100vw - 24px,560px,100vh - 366px));--board:max(280px,min(100vw - 24px,560px,100dvh - 366px))}
 body:has(:is(#s-game,#s-lesson):not([hidden])){padding-top:56px;padding-bottom:12px}
-header{display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:var(--board);margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:var(--wide);margin:0 auto}
 header button{padding:8px 10px;white-space:nowrap}
 header .sign{padding:7px}
 header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
@@ -135,15 +135,13 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 .cell.h-place,.cell.h-fix{animation:blink .8s ease-in-out 3}
 .cell:focus-visible{outline-offset:-5px;outline-color:#111}
 .cell.pop{animation:pop .18s ease-out}
-.msg{min-height:3em;max-width:var(--board);margin:12px auto 4px;font-weight:700;line-height:1.5}
-.actions{flex-wrap:nowrap;max-width:var(--board);margin:0 auto}
+.msg{min-height:3em;max-width:var(--wide);margin:12px auto 4px;font-weight:700;line-height:1.5}
+.actions{flex-wrap:nowrap;max-width:var(--wide);margin:0 auto}
 .actions button{flex:1;min-height:52px;font-size:1.1rem}
-.help{font-size:.85rem;max-width:var(--board);margin:14px auto 0;padding:6px 10px;border-radius:10px;background:var(--card);color:var(--card-ink)}
+.help{font-size:.85rem;max-width:var(--wide);margin:14px auto 0;padding:6px 10px;border-radius:10px;background:var(--card);color:var(--card-ink)}
 
-/* 預留三行提示文字，按提示時下方按鈕不會跳動 */
-@media (min-height:760px){.msg{min-height:4.5em}}
 /* 圖例只在盤面有提示時出現，取代操作說明 */
-.legend{display:none;justify-content:center;gap:4px 12px;flex-wrap:wrap;font-size:.85rem;max-width:var(--board);margin:14px auto 0;padding:6px 8px;border-radius:10px;background:var(--card);color:var(--card-ink)}
+.legend{display:none;justify-content:center;gap:4px 12px;flex-wrap:wrap;font-size:.85rem;max-width:var(--wide);margin:14px auto 0;padding:6px 8px;border-radius:10px;background:var(--card);color:var(--card-ink)}
 .legend span{display:inline-flex;align-items:center;gap:4px}
 .legend b{font-weight:400}
 .legend i{width:20px;height:20px;background-color:#ffa53d}
@@ -188,7 +186,7 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 #lessons button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;text-align:left;min-height:56px}
 #lessons button.now{background:var(--main);color:var(--main-ink);box-shadow:0 4px 0 var(--main-edge)}
 #lessons small{font-weight:400}
-.idea{max-width:var(--board);margin:12px auto 0;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--card-ink);line-height:1.5;text-align:left}
+.idea{max-width:var(--wide);margin:12px auto 0;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--card-ink);line-height:1.5;text-align:left}
 
 /* ===== 關卡列表 ===== */
 #s-levels,#s-practice{--board:560px}
@@ -221,7 +219,7 @@ body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env
 
 /* ===== 命、計時、打叉／放棋子、獎章 ===== */
 #chapter button{min-height:32px;padding:2px 10px;margin-left:6px;font-size:.85rem}
-.status{display:flex;justify-content:space-between;align-items:center;max-width:var(--board);margin:6px auto 0;font-weight:700;font-variant-numeric:tabular-nums}
+.status{display:flex;justify-content:space-between;align-items:center;max-width:var(--wide);margin:6px auto 0;font-weight:700;font-variant-numeric:tabular-nums}
 #lives{font-size:1.15rem;letter-spacing:2px}
 #lives.hit{animation:shake .35s}
 .board{margin-top:8px}
@@ -239,4 +237,36 @@ body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env
   body:has(#s-game:not([hidden])){padding-top:14px}
   #chapter{margin-top:4px}.status{margin-top:2px}
   .legend{gap:2px 8px;font-size:.75rem;margin-top:8px}.legend i{width:16px;height:16px}
+}
+
+/* ===== 遊玩中鎖住畫面 =====
+   關卡與練習時 html 有 playing，頁面固定不能捲；盤面大小由 js/main.js 的 fit() 依剩下的高度決定 */
+:root{--wide:min(100vw - 24px,560px)}
+html.playing,html.playing body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
+html.playing body{position:fixed;inset:0;width:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+.modal{touch-action:pan-y;overscroll-behavior:contain}
+/* 訊息和圖例的位置先留好，文字變長變短時盤面不會跳動；太長時 fitText() 會縮小字 */
+.msg{height:4.6em;min-height:0!important;overflow:hidden;line-height:1.45;margin:8px auto 6px}
+.legend{display:flex;visibility:hidden;flex-wrap:nowrap;white-space:nowrap;margin-top:10px;font-size:clamp(.66rem,3.1vw,.85rem);gap:8px}
+.board:has(.h-focus,.h-place,.h-fix)~.legend{visibility:visible}
+@media (max-height:620px) and (orientation:portrait){
+  .legend{display:none!important}
+  html.playing body{padding-top:10px!important}
+  html.playing header button{min-height:40px;padding:6px 10px}
+  html.playing .sign{padding:5px}
+  html.playing #chapter button{min-height:30px}
+  html.playing .msg{font-size:.85rem;margin:6px auto 4px}
+  html.playing .idea{font-size:.8rem;padding:6px 10px;margin-top:8px;line-height:1.4}
+  html.playing .actions button{min-height:44px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .legend{display:none!important}
+  html.playing .msg{margin:4px 0}
+  html.playing :is(#s-game,#s-lesson){grid-template-columns:auto minmax(0,1fr)}
+  html.playing .gap{width:0}html.playing header h1{font-size:1rem;letter-spacing:.02em}
+}
+@media (orientation:landscape) and (max-height:330px){
+  html.playing header button,html.playing .actions button{min-height:38px;padding:4px 8px}
+  html.playing .sign{padding:4px}html.playing #chapter{margin-top:2px}html.playing #chapter button{min-height:28px}
+  html.playing .msg{font-size:.8rem}html.playing .idea{font-size:.75rem;padding:4px 8px;margin-top:4px;line-height:1.35}
 }

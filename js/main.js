@@ -17,11 +17,29 @@ const techName=t=>LESSONS.find(x=>x.tech===t)?.title||'';
 const LEVEL_NAMES={easy:'簡單',medium:'普通',hard:'困難'};
 
 // ---------- 畫面切換與彈窗 ----------
-function show(id){saveGame();if(id!=='game')clock.stop();closeModals();SCREENS.forEach(s=>$('s-'+s).hidden=s!==id);
-Music.want(id==='game'||id==='lesson');document.body.dataset.theme=id==='login'?'market':theme.dir;toggleSettings(false);if(id==='theme')pick(theme);if(id==='levels')drawLevels();if(id==='practice')drawLessons();scrollTo(0,0)}
+function show(id){saveGame();document.documentElement.classList.toggle('playing',id==='game'||id==='lesson');if(id!=='game')clock.stop();closeModals();SCREENS.forEach(s=>$('s-'+s).hidden=s!==id);
+Music.want(id==='game'||id==='lesson');document.body.dataset.theme=id==='login'?'market':theme.dir;toggleSettings(false);if(id==='theme')pick(theme);if(id==='levels')drawLevels();if(id==='practice')drawLessons();scrollTo(0,0);fit()}
 function openModal(id,focus){$(id).hidden=false;document.querySelectorAll('section').forEach(s=>s.inert=true);$(focus).focus()}
 function closeModals(){clearTimeout(winTimer);$('win').hidden=$('intro').hidden=$('over').hidden=true;document.querySelectorAll('section').forEach(s=>s.inert=false)}
 const toggleSettings=open=>{wipeReset();$('settings').hidden=!open;$('gear').setAttribute('aria-expanded',open)};
+
+// ---------- 遊玩中鎖住畫面 ----------
+const playing=()=>document.documentElement.classList.contains('playing'),landscape=matchMedia('(orientation:landscape) and (max-height:500px)');
+// 盤面用掉剩下的高度，讓所有按鈕都在畫面內，不必捲動。橫放時由 CSS 決定
+function fit(){for(const id of['s-game','s-lesson']){const s=$(id);if(s.hidden)continue;s.style.removeProperty('--board');if(landscape.matches)continue;
+const wide=Math.min(innerWidth-24,560),b=s.querySelector('.board');s.style.setProperty('--board',wide+'px');
+const pad=parseFloat(getComputedStyle(document.body).paddingBottom),over=s.getBoundingClientRect().bottom+pad-document.body.getBoundingClientRect().bottom;if(over>0)s.style.setProperty('--board',Math.max(180,Math.floor(b.offsetWidth-over))+'px')}
+document.querySelectorAll('.msg').forEach(fitText)}
+// 訊息太長就縮小字，不把按鈕往下推
+function fitText(m){m.style.fontSize='';m.style.height='';if(!m.offsetHeight||m.scrollHeight<=m.clientHeight)return;const h=m.clientHeight;m.style.height=h+'px';let f=parseFloat(getComputedStyle(m).fontSize);while(m.scrollHeight>h&&f>10)m.style.fontSize=(f-=.5)+'px'}
+document.querySelectorAll('.msg').forEach(m=>new MutationObserver(()=>fitText(m)).observe(m,{childList:true,characterData:true,subtree:true}));
+const refit=new ResizeObserver(fit);document.querySelectorAll('#chapter,#lesson-idea').forEach(x=>refit.observe(x));
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));window.visualViewport?.addEventListener('resize',fit);
+// iPhone 的 Safari 不完全理會 CSS，另外擋掉捲動、回彈、下拉更新與縮放。彈窗內容太長時仍可捲
+document.addEventListener('touchmove',e=>{if(!playing())return;const m=e.target.closest?.('.modal');if(e.touches.length<2&&m&&m.scrollHeight>m.clientHeight)return;if(e.cancelable)e.preventDefault()},{passive:false});
+for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>{if(playing())e.preventDefault()},{passive:false});
+// 盤面用 pointer 事件操作，擋掉 touchstart 可避免雙擊放大、長按選單與從螢幕邊緣滑回上一頁
+for(const id of['board','lesson-board'])$(id).addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 
 // ---------- 主題選單 ----------
 for(const t of Object.values(THEMES)){const b=document.createElement('button');b.dataset.theme=t.dir;b.innerHTML=`<span aria-hidden="true"></span><b>${t.title}</b>`;put(b.firstChild,mainPic(t),t.piece||t.items[0][1],'');b.onclick=()=>pick(t);$('themes').appendChild(b)}
