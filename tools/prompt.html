@@ -53,6 +53,9 @@ textarea{width:100%;min-height:190px;resize:vertical}
 <span id="msg" role="status"></span>
 </div>
 <p>小技巧：每個主題先畫一張滿意的當範本，之後每張都附上它當參考圖，整套風格會更一致。招牌文字請後製加上，AI 畫中文字常出錯。</p>
+<h2>缺圖總表（三個主題）</h2>
+<p>把圖改成指定檔名，放進指定資料夾，遊戲就會使用。<label><input type="checkbox" id="only"> 只看缺圖</label> <button id="re">重新檢查</button></p>
+<p id="total" role="status"></p><div style="overflow-x:auto"><table id="tbl" style="width:100%;border-collapse:collapse;white-space:nowrap"></table></div>
 <h2>圖庫管理（遊戲用圖）</h2>
 <p id="stat"></p><div id="slots" style="display:flex;flex-wrap:wrap;gap:8px"></div>
 <p><label>替「<b id="sn"></b>」加入圖片（可多選） <input type="file" id="up" accept="image/*" multiple></label></p>
@@ -60,7 +63,7 @@ textarea{width:100%;min-height:190px;resize:vertical}
 <div class="act"><button id="del">刪除套用中的圖</button><button class="go" id="expimg">匯出 images.js 給遊戲</button><button id="bak">備份整個圖庫</button><label>還原備份 <input type="file" id="res" accept=".json"></label></div>
 <p id="m2" role="status"></p>
 </main>
-<script src="../data/themes.js"></script>
+<script src="../data/themes.js"></script><script src="../data/images.js"></script>
 <script>
 const M=[["雞排","a giant crispy Taiwanese fried chicken cutlet, deep fryer and paper bags"],["珍珠奶茶","bubble milk tea with tapioca pearls, shaker and sealing machine"],["蚵仔煎","Taiwanese oyster omelet with red sauce sizzling on a flat iron griddle"],["剉冰","a tall shaved ice with mango and taro balls, ice shaving machine"],["撈金魚","goldfish scooping game, shallow blue tub with paper scoops"],["射氣球","balloon shooting game, wall of colorful balloons, toy guns, plush prizes"],["烤玉米","charcoal grilled corn brushed with glossy sauce"],["臭豆腐","golden deep-fried stinky tofu cubes with pickled cabbage"],["糖葫蘆","candied fruit skewers on a straw display stand"],["滷味","Taiwanese braised snacks in a bubbling pot with baskets of ingredients"],["地瓜球","puffy golden sweet potato balls in a fryer with a strainer"],["大腸包小腸","grilled sausage wrapped in a sticky rice sausage on a charcoal grill"],["胡椒餅","black pepper buns baking inside a clay barrel oven"],["蔥抓餅","flaky scallion pancake with egg on a griddle"],["木瓜牛奶","papaya milk in glasses, blender and fresh papayas"],["豆花","silky tofu pudding with peanuts and syrup in a bowl"],["套圈圈","ring toss game with rows of small ceramic figurines"],["彈珠台","vintage wooden Taiwanese pinball tables with marbles"]];
 const T=[{s:M,head:'a Taiwanese night market stall',bg:'${th.bg}',one:'stall'},{s:[["銀行", "a friendly cartoon police officer guarding a bank, a sneaky cartoon thief peeking from behind"], ["學校", "a friendly cartoon police officer guarding a school, a sneaky cartoon thief peeking from behind"], ["醫院", "a friendly cartoon police officer guarding a hospital, a sneaky cartoon thief peeking from behind"], ["超商", "a friendly cartoon police officer guarding a convenience store, a sneaky cartoon thief peeking from behind"], ["車站", "a friendly cartoon police officer guarding a train station, a sneaky cartoon thief peeking from behind"], ["博物館", "a friendly cartoon police officer guarding a museum, a sneaky cartoon thief peeking from behind"], ["旅館", "a friendly cartoon police officer guarding a hotel, a sneaky cartoon thief peeking from behind"], ["工廠", "a friendly cartoon police officer guarding a factory, a sneaky cartoon thief peeking from behind"], ["樂園", "a friendly cartoon police officer guarding an amusement park, a sneaky cartoon thief peeking from behind"]],head:'a cops-and-robbers city location',bg:'evening city background',one:'building'},{s:[["向日葵", "sunflowers growing in a small garden plot with a wooden sign"], ["鬱金香", "tulips growing in a small garden plot with a wooden sign"], ["仙人掌", "a flowering cactus growing in a small garden plot with a wooden sign"], ["番茄", "a tomato plant growing in a small garden plot with a wooden sign"], ["胡蘿蔔", "carrots growing in a small garden plot with a wooden sign"], ["草莓", "strawberry plants growing in a small garden plot with a wooden sign"], ["玉米", "corn stalks growing in a small garden plot with a wooden sign"], ["香菇", "shiitake mushrooms on a log growing in a small garden plot with a wooden sign"], ["松樹", "a young pine tree growing in a small garden plot with a wooden sign"]],head:'a garden plant',bg:'sunny sky background',one:'garden plot'}];
@@ -93,11 +96,12 @@ const slots=()=>{const k=tk(),t=THEMES[k];return[...(t.file?[{id:k+'/'+t.file,n:
 const say=m=>$('m2').textContent=m;
 const save=()=>{if(!db)return say('此瀏覽器無法自動保存，離開前請備份');const tx=db.transaction('s','readwrite');tx.objectStore('s').put(lib,'lib');tx.onerror=()=>say('保存失敗，請備份圖庫')};
 const button=(txt,on,fn)=>{const b=document.createElement('button');b.textContent=txt;b.setAttribute('aria-pressed',on);b.onclick=fn;return b};
+let drawn=false;
 function draw(){const all=slots();if(!all.some(s=>s.id===slot))slot=all[0].id;
 const miss=all.filter(s=>!lib[s.id]?.list.length);$('stat').textContent=miss.length?`還缺 ${miss.length} 張：${miss.map(s=>s.n).join('、')}`:'本主題圖片已齊全';
 $('slots').replaceChildren(...all.map(s=>button(`${s.n}（${lib[s.id]?.list.length||'缺'}）`,s.id===slot,()=>{slot=s.id;draw();$('out').value=`Simple cute game icon of ${s.en}, thick clean outline, ${$('style').value==='__other'?$('style_c').value:$('style').value}, single object centered, plain white background, no text. Aspect ratio 1:1.`;say('上方 Prompt 已換成此項目的盤面圖示版本')})));
 $('sn').textContent=all.find(s=>s.id===slot).n;
-const e=lib[slot];$('cands').replaceChildren(...(e?.list||[]).map((u,i)=>{const b=button('',i===e.use,()=>{e.use=i;save();draw()});b.innerHTML=`<img alt="候選 ${i+1}" width="96" height="96" style="object-fit:contain;display:block">${i===e.use?'套用中':'套用'}`;b.firstChild.src=u;return b}))}
+const e=lib[slot];$('cands').replaceChildren(...(e?.list||[]).map((u,i)=>{const b=button('',i===e.use,()=>{e.use=i;save();draw()});b.innerHTML=`<img alt="候選 ${i+1}" width="96" height="96" style="object-fit:contain;display:block">${i===e.use?'套用中':'套用'}`;b.firstChild.src=u;return b}));if(typeof over==='function'&&drawn)over()}
 const shrink=async f=>{const im=await createImageBitmap(f),k=Math.min(1,384/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')};
 $('up').onchange=async e=>{const id=slot;try{for(const f of e.target.files){const u=await shrink(f),x=lib[id]??={list:[],use:0};x.list.push(u)}say('已加入')}catch(x){say('有檔案無法讀取')}e.target.value='';save();draw()};
 $('del').onclick=()=>{const x=lib[slot];if(!x)return;x.list.splice(x.use,1);x.use=0;if(!x.list.length)delete lib[slot];save();draw()};
@@ -107,6 +111,16 @@ $('bak').onclick=()=>down('image-library.json',JSON.stringify(lib));
 $('res').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const v of Object.values(d))if(!Array.isArray(v.list)||!v.list.every(u=>String(u).startsWith('data:image/')))throw 0;lib=d;save();draw();say('已還原')}catch(x){say('備份檔格式不符')}e.target.value=''};
 $('theme').addEventListener('change',draw);
 draw();
+const found={};
+const all=()=>keys.flatMap(k=>{const t=THEMES[k];return(t.file?[[t.file,'警察']]:t.items.map(x=>[x[3],x[0]])).concat([['mark','打叉']]).map(([f,n])=>({id:k+'/'+f,file:f+'.png',dir:'images/'+k,theme:t.title,n}))});
+const copy=(text,b)=>{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();if(ok){const old=b.textContent;b.textContent='已複製';setTimeout(()=>b.textContent=old,900)}else prompt('請手動複製',text)};
+const state=x=>window.IMAGES?.[x.id]?'已有（images.js）':found[x.id]?'已有（資料夾）':lib[x.id]?.list.length?'圖庫有圖，尚未匯出':'缺圖';
+function over(){const rows=all();$('total').textContent=`共 ${rows.length} 張，遊戲還沒有 ${rows.filter(x=>!state(x).startsWith('已有')).length} 張`;
+$('tbl').replaceChildren(...rows.filter(x=>!$('only').checked||!state(x).startsWith('已有')).map(x=>{const tr=document.createElement('tr');tr.style.borderBottom='1px solid var(--line)';
+for(const v of [x.theme,x.n,state(x),x.dir+'/'+x.file]){const td=document.createElement('td');td.textContent=v;td.style.padding='4px 8px';tr.appendChild(td)}
+for(const [label,text] of [['複製檔名',x.file],['複製資料夾',x.dir]]){const td=document.createElement('td'),b=document.createElement('button');b.textContent=label;b.onclick=()=>copy(text,b);td.appendChild(b);tr.appendChild(td)}return tr}))}
+function probe(){for(const x of all()){const m=new Image();m.onload=()=>{found[x.id]=true;over()};m.onerror=()=>{found[x.id]=false;over()};m.src=`../${x.dir}/${x.file}?t=${location.protocol==='file:'?'':Date.now()}`.replace(/\?t=$/,'')}over()}
+$('only').onchange=over;$('re').onclick=()=>location.reload();probe();drawn=true;
 try{const q=indexedDB.open('img-lib',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{db=q.result;const g=db.transaction('s').objectStore('s').get('lib');g.onsuccess=()=>{lib=g.result||lib;draw()}}}catch(e){}
 </script>
 </body>
