@@ -7,8 +7,11 @@ const mainPic=(t,c=t.chapters[0])=>pic(t.dir+'/'+(c.file||t.file||t.items[0][3])
 const levelsOf=t=>window.PUZZLES?.[t.dir]||[];
 const chapterOf=(t,k)=>t.chapters.find(c=>k<=c.to)||t.chapters.at(-1);
 const verb=t=>t.verb||'抓';
-// 角色對調的主題（swap）換掉說法：打叉變成放工具，棋子變成要挖的東西
-const words=(text,c)=>theme.swap?text.replace(/打過叉/g,`放過${c?.name||theme.anyMark.slice(1)}`).replace(/放錯/g,`${theme.verb}錯`).replace(/叉錯/g,'標錯').replace(/打叉/g,c?`放${c.name}`:theme.anyMark).replace(/放[上下](一個)?棋子/g,`${theme.verb}到$1${c?.target||theme.anyPiece}`).replace(/棋子/g,c?.target||theme.anyPiece):text;
+// 換成這個主題的說法：打叉變成鋪路、標腳印、放工具等；角色對調的主題（swap），棋子變成要抓或要挖的東西
+function words(text,c){if(theme.swap)text=text.replace(/放錯/g,`${theme.verb||'抓'}錯`);
+if(theme.say)for(const[a,b]of Object.entries(theme.say))text=text.replaceAll(a,b);
+else if(theme.swap)text=text.replace(/打過叉/g,`放過${c?.name||theme.anyMark.slice(1)}`).replace(/叉錯/g,'標錯').replace(/打叉/g,c?`放${c.name}`:theme.anyMark);
+return theme.swap?text.replace(/放[上下](一個)?棋子/g,`${theme.verb||'抓'}到$1${c?.target||theme.anyPiece}`).replace(/棋子/g,c?.target||theme.anyPiece):text}
 const plain=t=>!t||/^data:/.test(t)?'':t,iconText=c=>plain(c.icon);
 const techName=t=>LESSONS.find(x=>x.tech===t)?.title||'';
 const LEVEL_NAMES={easy:'簡單',medium:'普通',hard:'困難'};
@@ -46,9 +49,9 @@ const time=s=>s<60?`${s} 秒`:`${s/60|0}:${String(s%60).padStart(2,'0')}`;
 const clock={base:0,since:0,go(){this.since||=Date.now()},stop(){this.base=this.ms();this.since=0},ms(){return this.base+(this.since?Date.now()-this.since:0)},set(sec){this.base=sec*1000;this.since=0},sec(){return Math.round(this.ms()/1000)}};
 // 每關固定的區域顏色順序，重玩時不會變
 function areaOrder(k,len){let x=k*7919+17;const a=[...Array(len).keys()];for(let i=len-1;i>0;i--){x=(x*1103515245+12345)%2147483648;const j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-// 盤面 n 區各自的 [名稱, 圖示, 顏色, 棋子圖片, 棋子圖示, 打叉圖片, 區域稱呼, 代替叉的角色]
+// 盤面 n 區各自的 [名稱, 圖示, 顏色, 棋子圖片, 棋子圖示, 打叉圖片, 區域稱呼, 代替叉的圖示, 叉畫成什麼]
 function dress(k,n,c){const swap=theme.swap,file=swap?c.tfile:c.file||theme.file,piece=swap?c.icon:c.piece||theme.piece;
-return areaOrder(k,theme.items.length).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap?c.piece:'']})}
+return areaOrder(k,theme.items.length).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap&&!theme.draw?c.piece:'',theme.draw]})}
 const saveKey=()=>puzzle.regions.flat().join('');
 function saveGame(){if(!board||done||$('s-game').hidden)return;const S=Store.theme(theme.dir).saves,cells=board.dump();
 if(/[^0]/.test(cells)||run.lives<RULES.lives||run.hints<RULES.hints)S[level]={key:saveKey(),cells,sec:clock.sec(),...run};else delete S[level];Store.save()}
@@ -64,9 +67,9 @@ const link=document.createElement('button');link.textContent=`練 ${p.tech}`;lin
 $('kill-text').textContent=words('可打叉',c);
 done=false;clock.set(s?s.sec:0);board=createBoard($('board'),puzzle,items,onMove,cells,{auto:()=>Store.data.settings.auto});drawRun();$('msg').textContent=s?'已接續上次的盤面':'';
 const first=k===1||theme.chapters.some(x=>x.to===k-1);if(first&&!s)openIntro(c);else clock.go()}
-const howTo=c=>theme.swap?`點一下放${c.name}，表示這格找過了；快速點兩下挖${c.target}。`:`點一下打叉，快速點兩下放${theme.piece?c.name:'上去'}。`;
+const howTo=c=>`點一下${words('打叉',c)}${theme.note?`，表示${theme.note}；`:'，'}快速點兩下${theme.swap?verb(theme)+c.target:`放${theme.say?.棋子||'上去'}`}。`;
 function openIntro(c){const i=theme.chapters.indexOf(c)+1;$('intro-title').textContent=`第 ${i} 章　${c.name}`;icons($('intro-icon'),c);
-$('intro-text').textContent=c.target?`這次要${verb(theme)}的是「${c.target}」。\n每橫排、每直排、每個區域${theme.swap?`各有一個${c.target}`:`各派一位${c.name}`}，彼此不能相鄰。\n${howTo(c)}\n${words('放錯')}扣一條命，每關 ${RULES.lives} 條命、${RULES.hints} 次提示。`:`${theme.cover}。\n每橫排、每直排、每個區域各放一個，彼此不能相鄰。\n${howTo(c)}\n放錯扣一條命，每關 ${RULES.lives} 條命、${RULES.hints} 次提示。`;
+$('intro-text').textContent=c.target?`這次要${verb(theme)}的是「${c.target}」。\n每橫排、每直排、每個區域${theme.swap?`各有一個${c.target}`:`各放一個${c.name}`}，彼此不能相鄰。\n${howTo(c)}\n${words('放錯')}扣一條命，每關 ${RULES.lives} 條命、${RULES.hints} 次提示。`:`${theme.cover}。\n每橫排、每直排、每個區域各放一個，彼此不能相鄰。\n${howTo(c)}\n放錯扣一條命，每關 ${RULES.lives} 條命、${RULES.hints} 次提示。`;
 openModal('intro','intro-go')}
 function icons(el,c){el.classList.toggle('pair',!!c.target);put(el,theme.swap?pic(theme.dir+'/'+c.file):items[0][3],theme.swap?c.piece:items[0][4]||items[0][1],'');
 if(c.target){const a=document.createElement('small'),b=document.createElement('span');a.textContent='▶';put(b,c.tfile&&pic(theme.dir+'/'+c.tfile),c.icon,'');el.append(a,b)}}

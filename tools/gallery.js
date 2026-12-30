@@ -18,7 +18,7 @@ const save=()=>{if(!db)return say('這個瀏覽器無法自動保存，離開前
 const ask=x=>{const more=g('more').value.trim();return`Simple game icon of ${x.en}. Style: ${g('sty').value}.${more?' '+more+'.':''} Single object centered, the whole object visible, readable at small size, plain white background`+(g('tool').value==='mj'?' --ar 1:1 --no text, letters, watermark, logo':', square 1:1. No text, no logos, no watermark.')};
 const text=()=>g('out').value=ask(now());
 function draw(){const list=imageSlots(g('th').value),miss=every.filter(x=>!has(x)),count=u=>miss.filter(x=>x.use===u).length;if(!list.some(x=>x.id===slot))slot=list[0].id;
-g('tot').textContent=`全部主題共 ${every.length} 張，還缺 ${miss.length} 張：棋子 ${count('piece')}、章節目標與工具 ${count('target')}、打叉 ${count('mark')}。棋子最常看到，建議先補。`;
+g('tot').textContent=`全部主題共 ${every.length} 張，還缺 ${miss.length} 張：棋子 ${count('piece')}、章節人物與工具 ${count('target')}${every.some(x=>x.use==='mark')?`、打叉 ${count('mark')}`:''}。棋子最常看到，建議先補。`;
 const tr=(...c)=>{const r=E('tr');for(const x of c){const d=E('td');d.append(x);r.append(d)}return r};
 g('tbl').replaceChildren(tr('圖片','用在哪裡','狀態','放的位置與檔名',''),...list.filter(x=>!g('only').checked||!has(x)).map(x=>{const b=B(x.n,()=>{slot=x.id;draw()});b.setAttribute('aria-pressed',x.id===slot);return tr(b,x.note,state(x),x.dir+'/'+x.f,B('複製檔名',b=>copy(x.f,b)))}));
 g('name').textContent=g('name2').textContent=`${now().n}（${now().f}）`;const e=lib[slot];

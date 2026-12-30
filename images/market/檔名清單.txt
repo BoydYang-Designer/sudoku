@@ -12,6 +12,3 @@ balloon.png　射氣球
 corn.png　烤玉米
 tofu.png　臭豆腐
 tanghulu.png　糖葫蘆
-
-可以不補（盤面上的叉）
-mark.png　打叉

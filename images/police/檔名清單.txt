@@ -3,16 +3,13 @@
 補一張就生效一張，沒補的會用符號代替。建議用 tools/prompt.html 產生 Prompt 和處理圖片。
 
 先補（盤面上的棋子）
-police.png　巡警，第 1 章的棋子
-detective.png　刑警，第 2 章的棋子
-swat.png　特警，第 3 章的棋子
-chief.png　局長，第 4 章的棋子
+thief.png　小偷，第 1 章要抓的，放在盤面上
+hooligan.png　流氓，第 2 章要抓的，放在盤面上
+ringleader.png　頭目，第 3 章要抓的，放在盤面上
+boss.png　老大，第 4 章要抓的，放在盤面上
 
 再補（章節開頭與過關畫面會用到）
-thief.png　小偷，第 1 章的目標
-hooligan.png　流氓，第 2 章的目標
-ringleader.png　頭目，第 3 章的目標
-boss.png　老大，第 4 章的目標
-
-可以不補（盤面上的叉）
-mark.png　打叉，打叉記號，不補會顯示 ✕
+police.png　巡警，第 1 章的主角，出現在開場與過關畫面
+detective.png　刑警，第 2 章的主角，出現在開場與過關畫面
+swat.png　特警，第 3 章的主角，出現在開場與過關畫面
+chief.png　局長，第 4 章的主角，出現在開場與過關畫面

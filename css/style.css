@@ -114,6 +114,8 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
   font-size:calc(var(--board) / var(--n,6) * .6);-webkit-tap-highlight-color:transparent}
 .cell.t{border-top:3px solid #24140c}.cell.l{border-left:3px solid #24140c}
 .cell.mark{color:#3a1d0caa;font-size:calc(var(--board) / var(--n,6) * .45)}
+/* 道路畫到格線底下，相鄰的路才接得起來；區域粗框線仍在最上面 */
+.cell.drawn{background-origin:border-box;background-size:100% 100%;background-repeat:no-repeat}
 /* 代替叉的角色：小而淡，不搶過要找的東西 */
 .cell .who{display:grid;place-items:center;width:60%;height:60%;font-size:calc(var(--board) / var(--n,6) * .4);color:#222;opacity:.5;filter:grayscale(1);pointer-events:none}
 .cell .x{display:contents}

@@ -12,6 +12,3 @@ strawberry.png　草莓
 corn.png　玉米
 mushroom.png　香菇
 pine.png　松樹
-
-可以不補（盤面上的叉）
-mark.png　打叉

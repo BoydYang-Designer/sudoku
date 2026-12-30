@@ -3,6 +3,23 @@ const missing=new Set;
 // 符號可以是文字，也可以是 data: 開頭的內建小圖
 function glyph(t){if(!/^data:/.test(t))return t;const m=new Image();m.alt='';m.draggable=false;m.src=t;m.style.cssText='width:86%;height:86%;object-fit:contain;pointer-events:none';return m}
 function put(b,src,text,alt){b.textContent='';if(!src||missing.has(src)){b.append(glyph(text));return}const m=new Image();m.alt=alt;m.draggable=false;m.style.cssText='width:100%;height:100%;object-fit:contain;pointer-events:none';m.onerror=()=>{missing.add(src);m.replaceWith(glyph(text))};m.src=src;b.appendChild(m)}
+// 道路：to 是有接路的方向（n 上 e 右 s 下 w 左，照這個順序）。直線和轉彎有中線，路口不畫，大片相連時才不會太花
+function roadImage(to){const P={n:'M50 50V0',e:'M50 50H100',s:'M50 50V100',w:'M50 50H0'},bend={ne:'M50 0Q50 50 100 50',es:'M100 50Q50 50 50 100',sw:'M50 100Q50 50 0 50',nw:'M50 0Q50 50 0 50'};
+const d=!to?'M36 50H64':bend[to]||[...to].map(k=>P[k]).join(''),line=(w,c,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+return svgUrl(`${line(42,'#efe9dc')}${line(34,'#70747f')}${to.length<3?line(3,'#fff',`stroke-dasharray="${to?'9 11':'8 12'}" stroke-dashoffset="-6" style="stroke-linecap:butt"`):''}`)}
+const svgUrl=x=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">${x}</svg>`)}")`;
+// 腳印的走向：每一群相連的腳印從一端走到另一端，回傳 {格子編號: [角度, 橫移, 直移]}，角度 0 朝上、順時針
+function stepFlow(state){const n=state.length,D=[[0,1],[1,0],[0,-1],[-1,0]],on=i=>state[i/n|0][i%n]===1,out={},seen=new Set;
+const near=i=>D.map(([a,d])=>{const r=(i/n|0)+a,c=i%n+d;return r>=0&&c>=0&&r<n&&c<n&&on(r*n+c)?{to:r*n+c,d:[a,d]}:null}).filter(Boolean),all=[...Array(n*n).keys()].filter(on);
+// 先從只有一個鄰居的盡頭出發，沒有盡頭的群再從最左上開始
+for(const start of [...all.filter(i=>near(i).length<2),...all]){if(seen.has(start))continue;seen.add(start);const todo=[{i:start}];
+for(const x of todo){x.next=near(x.i).filter(y=>!seen.has(y.to));for(const y of x.next){seen.add(y.to);todo.push({i:y.to,from:y.d})}}
+for(const{i,from,next}of todo){const go=next.length===1?next[0].d:null,a=from||go,b=go||from;if(!a){out[i]=[25,0,0];continue}
+out[i]=[Math.round(Math.atan2(a[1]+b[1],-(a[0]+b[0]))*180/Math.PI),12*(b[1]-a[1]),12*(b[0]-a[0])]}}return out}
+const stepImage=([deg,x,y])=>{const foot=(a,b)=>`<ellipse cx="${a}" cy="${b-6}" rx="8" ry="12"/><ellipse cx="${a}" cy="${b+13}" rx="6" ry="6"/>`;return svgUrl(`<g transform="translate(${50+x} ${50+y}) rotate(${deg})" fill="#1c2147" opacity=".42">${foot(-12,20)}${foot(12,-20)}</g>`)};
+// 小草：三種長相輪流，深綠色才能和綠色區域分開
+const GRASS=['M50 74Q48 55 50 38M44 74Q40 58 30 48M56 74Q60 58 70 48M40 74Q34 66 24 64M60 74Q66 66 76 64','M46 74Q46 54 40 36M54 74Q56 56 64 42M40 74Q34 62 24 56M60 74Q68 64 78 62','M50 74Q52 56 58 36M44 74Q42 56 36 44M38 74Q32 66 22 62M58 74Q66 62 74 54'];
+const grassImage=k=>svgUrl(`<path d="${GRASS[k%3]}" fill="none" stroke="#1f5a2c" stroke-width="5" stroke-linecap="round" opacity=".72"/>`);
 // 盤面：狀態 0 空白、1 打叉、2 攤位
 // saved：玩到一半的盤面，每格一個數字的字串，3 是自動打的叉
 // 操作：點一下打叉或清掉，RULES.doubleTap 內再點同一格就放棋子；第一下立刻生效，不等第二下
@@ -15,14 +32,17 @@ if(saved)[...saved].forEach((v,i)=>v==='3'&&auto.add(i));let locked=false,fresh=
 // 提示會留在盤面上，直到那一步做完
 let shown=null;const at=v=>([r,c])=>state[r][c]===v,isDone=h=>(h.place||[]).every(at(2))&&(h.kill||[]).every(at(1))&&(h.fix||[]).every(at(0));
 function draw(hint){shown=hint||null;const zone=new Set((hint?.zone||[]).map(([r,c])=>r*n+c));el.innerHTML='';el.style.setProperty('--n',n);el.style.gridTemplateColumns=`repeat(${n},1fr)`;
-const s=[];state.forEach((row,r)=>row.forEach((v,c)=>v===2&&s.push([r,c])));
+const flow=stalls[0][8]==='steps'?stepFlow(state):null,s=[];state.forEach((row,r)=>row.forEach((v,c)=>v===2&&s.push([r,c])));
 reg.forEach((row,r)=>row.forEach((g,c)=>{const b=document.createElement('button'),v=state[r][c];b.className='cell';b.dataset.r=r;b.dataset.c=c;
 if(r&&reg[r-1][c]!==g)b.classList.add('t');if(c&&reg[r][c-1]!==g)b.classList.add('l');
 if(v===2&&s.some(([a,d])=>(a!==r||d!==c)&&(a===r||d===c||reg[a][d]===g||(Math.abs(a-r)<2&&Math.abs(d-c)<2))))b.classList.add('bad');
 for(const k of ['focus','kill','place','fix'])if(!hint?.peek&&hint?.[k]?.some(([a,d])=>a===r&&d===c))b.classList.add('h-'+k);
 if(v)b.classList.add(v===2?'piece':'mark');if(fresh===r+','+c)b.classList.add(miss?'miss':'pop');
 b.style.backgroundColor=stalls[g][2];if(v===2)put(b,stalls[g][3],stalls[g][4]||stalls[g][1],'');
-if(v===1){const m=document.createElement('span'),who=stalls[g][7];m.className=who?'who':'x';put(m,stalls[g][5],who||'✕','');b.appendChild(m)}
+if(v===1&&flow){const f=flow[r*n+c];b.dataset.step=f[0];b.classList.add('drawn');b.style.backgroundImage=stepImage(f)}
+else if(v===1&&stalls[g][8]==='grass'){b.classList.add('drawn');b.style.backgroundImage=grassImage(r*2+c)}
+else if(v===1&&stalls[g][8]==='road'){const to=[['n',-1,0],['e',0,1],['s',1,0],['w',0,-1]].filter(([,a,d])=>state[r+a]?.[c+d]===1).map(x=>x[0]).join('');b.dataset.road=to;b.classList.add('drawn');b.style.backgroundImage=roadImage(to)}
+else if(v===1){const m=document.createElement('span'),who=stalls[g][7];m.className=who?'who':'x';put(m,stalls[g][5],who||'✕','');b.appendChild(m)}
 if(zone.has(r*n+c)){const t=document.createElement('span'),side=[[-1,0,'0 W'],[1,0,'0 -W'],[0,-1,'W 0'],[0,1,'-W 0']].filter(([a,d])=>{const y=r+a,x=c+d;return y<0||x<0||y>=n||x>=n||!zone.has(y*n+x)});
 t.className='zone';t.style.boxShadow=[['5px','#0a47ff'],['7px','#fff']].flatMap(([w,k])=>side.map(x=>`inset ${x[2].replace('W',w)} 0 ${k}`)).join();b.appendChild(t)}
 b.setAttribute('aria-label',`第 ${r+1} 橫排第 ${c+1} 直排 ${stalls[g][6]}${['','，已打叉','，已放置'][v]}`);
