@@ -23,11 +23,19 @@
   /* 籬笆與田畦 */
   --bottom:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='70'%3E%3Cpath d='M0 22h80v7H0zM0 40h80v7H0z' fill='%23c99a63'/%3E%3Cpath d='M8 60V14l9-10l9 10v46zM48 60V14l9-10l9 10v46z' fill='%23e3bd85'/%3E%3Cpath d='M0 54q20-10 40 0t40 0v16H0z' fill='%236f4526'/%3E%3C/svg%3E");
 }
+[data-theme=mine]{
+  --bg1:#17110d;--bg2:#4b3322;--sign:#7a4a1f;--sign-edge:#43260d;--sign-ink:#fff3cf;--bulb:#ffd23c;
+  --main:#ffc21f;--main-edge:#a87400;--main-ink:#2c1a06;--card:#fdf1d8;--card-ink:#2c1a06;--ink:#fdf1d8;--frame:#7a4a1f;
+  /* 坑道木架與油燈 */
+  --top:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='62'%3E%3Cpath d='M0 0h160v14H0z' fill='%238a5a2b'/%3E%3Cpath d='M0 10h160v4H0z' fill='%235a3616'/%3E%3Cpath d='M12 14h14v10L12 38z' fill='%236f4520'/%3E%3Cpath d='M86 14v10' stroke='%23d9b36a' stroke-width='2'/%3E%3Ccircle cx='86' cy='38' r='20' fill='%23ffd23c' opacity='.18'/%3E%3Cpath d='M78 24h16l3 5H75zM76 48h20v5H76z' fill='%23c98a2b'/%3E%3Cpath d='M78 29h16v19H78z' fill='%23ffe58a'/%3E%3Cpath d='M86 33q6 7 0 12q-6-5 0-12z' fill='%23ff8a1f'/%3E%3C/svg%3E");
+  /* 石堆與金礦 */
+  --bottom:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='80'%3E%3Cpath d='M0 80V52l22-16l30 12l24-26l34 18l22-12l30 20l22-14l16 18v28z' fill='%23100b08'/%3E%3Cpath d='M30 58l8-6l8 5l-3 9H33zM98 50l10-7l9 7l-4 10h-12zM158 62l7-5l7 5l-3 8h-9z' fill='%23ffc21f'/%3E%3Cpath d='M38 52l8 5l-8 2zM108 43l9 7l-9 2zM165 57l7 5l-7 1z' fill='%23fff0a8'/%3E%3C/svg%3E");
+}
 
 /* ===== 基本 ===== */
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{min-height:100%}
+html{min-height:100%;touch-action:manipulation}
 body{margin:0;min-height:100vh;min-height:100dvh;padding:64px 12px 84px;background:linear-gradient(var(--bg1),var(--bg2)) fixed;color:var(--ink);
   font-family:system-ui,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;text-align:center}
 body::before,body::after{content:"";position:fixed;left:0;right:0;pointer-events:none;z-index:-1;background-repeat:repeat-x}
@@ -76,11 +84,11 @@ button.big{font-size:1.25rem;min-height:56px;width:min(100%,260px)}
 #cover h2{font-size:1.8rem;letter-spacing:.1em}
 #cover p{margin:6px 0 10px}
 #cover-progress{font-weight:700}
-#themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 16px}
-#themes button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;background:var(--card);color:var(--card-ink);border:4px solid transparent}
+#themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 16px}
+#themes button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 0;background:var(--card);color:var(--card-ink);border:4px solid transparent}
 #themes button[aria-pressed=true]{border-color:var(--bulb);background:var(--sign);color:var(--sign-ink)}
 #themes span{font-size:30px;line-height:1.2}
-#themes b{font-size:.9rem}
+#themes b{font-size:clamp(.72rem,3.4vw,.9rem);white-space:nowrap}
 @media (max-height:700px){
   body:has(#s-theme:not([hidden])){padding-top:30px;padding-bottom:12px}
   #cover{margin-top:14px;padding:10px}
@@ -92,23 +100,33 @@ button.big{font-size:1.25rem;min-height:56px;width:min(100%,260px)}
 }
 
 /* ===== 遊戲畫面 ===== */
-body[data-theme] :is(#s-game,#s-lesson){--board:max(280px,min(100vw - 24px,560px,100vh - 390px));--board:max(280px,min(100vw - 24px,560px,100dvh - 390px))}
+body[data-theme] :is(#s-game,#s-lesson){--board:max(280px,min(100vw - 24px,560px,100vh - 366px));--board:max(280px,min(100vw - 24px,560px,100dvh - 366px))}
 body:has(:is(#s-game,#s-lesson):not([hidden])){padding-top:56px;padding-bottom:12px}
 header{display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:var(--board);margin:0 auto}
 header button{padding:8px 10px;white-space:nowrap}
 header .sign{padding:7px}
 header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 #chapter{margin:12px auto 0;font-weight:700}
-.cell .tag{position:absolute;left:4%;top:4%;font-size:calc(var(--board) / var(--n,6) * .32);line-height:1;pointer-events:none}
+/* 提示要看的整區或整排，外圈藍框 */
+.cell .zone{position:absolute;inset:0;pointer-events:none}
 .board{display:grid;grid-template-columns:repeat(6,1fr);width:var(--board);margin:12px auto 0;border:5px solid var(--frame);outline:3px solid var(--bulb);border-radius:10px;overflow:hidden;background:#000;box-shadow:0 10px 28px #0006;touch-action:none;user-select:none;-webkit-user-select:none}
 .cell{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;min-width:0;min-height:0;overflow:hidden;padding:0;border:1px solid #0004;border-radius:0;box-shadow:none;color:#222;line-height:1;font-weight:400;
   font-size:calc(var(--board) / var(--n,6) * .6);-webkit-tap-highlight-color:transparent}
 .cell.t{border-top:3px solid #24140c}.cell.l{border-left:3px solid #24140c}
 .cell.mark{color:#3a1d0caa;font-size:calc(var(--board) / var(--n,6) * .45)}
+/* 代替叉的角色：小而淡，不搶過要找的東西 */
+.cell .who{display:grid;place-items:center;width:60%;height:60%;font-size:calc(var(--board) / var(--n,6) * .4);color:#222;opacity:.5;filter:grayscale(1);pointer-events:none}
+.cell .x{display:contents}
+.cell.mark .x img{width:60%!important;height:60%!important}
 .cell.bad{box-shadow:inset 0 0 0 4px #c60000,inset 0 0 0 6px #fff}
 .cell.bad::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(45deg,#c6000055 0 5px,#0000 5px 11px)}
 /* 提示：依據、可打叉、可放、要改正（盤面與圖例共用） */
-.cell.h-focus,.legend .h-focus{box-shadow:inset 0 0 0 3px #1c2147}
+/* 依據用圓點；依據是棋子時改用外框，不蓋住棋子 */
+.cell.piece.h-focus{box-shadow:inset 0 0 0 4px #0a47ff,inset 0 0 0 6px #fff}
+.cell.h-focus:not(.piece)::after,.legend .h-focus::after{content:"";width:30%;aspect-ratio:1;border-radius:50%;background:#1c2147}
+.legend .h-focus{display:grid;place-items:center}
+.cell.h-place::after{display:none}
+.cell.h-place .zone{display:none}
 .cell.h-kill,.legend .h-kill{background-image:repeating-linear-gradient(45deg,#1c2147aa 0 4px,#0000 4px 10px)}
 .cell.h-place,.legend .h-place{box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 7px #0a7d33}
 .cell.h-fix,.legend .h-fix{box-shadow:inset 0 0 0 5px #e00}
@@ -125,9 +143,9 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 /* 圖例只在盤面有提示時出現，取代操作說明 */
 .legend{display:none;justify-content:center;gap:4px 12px;flex-wrap:wrap;font-size:.85rem;max-width:var(--board);margin:14px auto 0;padding:6px 8px;border-radius:10px;background:var(--card);color:var(--card-ink)}
 .legend span{display:inline-flex;align-items:center;gap:4px}
-.legend i{width:20px;height:20px;background-color:#f6b35b}
-.board:has(.h-focus,.h-fix)~.legend{display:flex}
-.board:has(.h-focus,.h-fix)~.help{display:none}
+.legend b{font-weight:400}
+.legend i{width:20px;height:20px;background-color:#ffa53d}
+.board:has(.h-focus,.h-place,.h-fix)~.legend{display:flex}
 
 /* 矮螢幕：收緊間距，盡量不用捲動 */
 @media (max-height:700px){
@@ -150,9 +168,11 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 #win dt{font-size:.85rem}
 #win dd{margin:0;font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
 .modal .bar{margin-top:14px}
-#win-note,#intro-text{margin:4px 0 0;font-weight:700;white-space:pre-line}
-#intro-text{margin:8px 0 18px}
+#win-note,#intro-text,#over-text{margin:4px 0 0;font-weight:700;white-space:pre-line}
+#intro-text,#over-text{margin:8px 0 18px}
 .modal-icon{grid-auto-flow:column}.modal-icon.pair{width:auto;font-size:60px;gap:10px}.modal-icon small{font-size:1.4rem}
+.modal-icon.pair img{width:84px!important;height:84px!important}
+#cover-icon img{width:76%!important;height:76%!important}#themes img{width:34px!important;height:34px!important;display:block}
 #confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall 2.4s ease-in forwards}
 
@@ -176,7 +196,9 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 .chapter div{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .chapter button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;padding:4px;background:#fff;color:#222;box-shadow:0 0 0 2px #0002,0 3px 0 #0003;font-size:1.15rem}
 .chapter button.now{background:var(--main);color:var(--main-ink);box-shadow:0 3px 0 var(--main-edge)}
-.chapter small{font-size:.72rem;font-weight:400}
+.chapter small{font-size:.72rem;font-weight:400;line-height:1.3;white-space:nowrap}
+.chapter p{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:.85rem}
+.chapter p button{display:inline-block;min-height:40px;font-size:.85rem;padding:4px 10px}
 body:has(#s-theme:not([hidden])){padding-bottom:12px}
 
 /* ===== 設定 ===== */
@@ -193,4 +215,26 @@ body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env
   :is(#s-game,#s-lesson)>*{grid-column:2;max-width:none;width:100%}
   :is(#s-game,#s-lesson)>.board{grid-column:1;grid-row:1/span 8;width:var(--board);margin:0}
   .actions button{min-height:44px}
+}
+
+/* ===== 命、計時、打叉／放棋子、獎章 ===== */
+#chapter button{min-height:32px;padding:2px 10px;margin-left:6px;font-size:.85rem}
+.status{display:flex;justify-content:space-between;align-items:center;max-width:var(--board);margin:6px auto 0;font-weight:700;font-variant-numeric:tabular-nums}
+#lives{font-size:1.15rem;letter-spacing:2px}
+#lives.hit{animation:shake .35s}
+.board{margin-top:8px}
+.cell.miss{animation:shake .35s;box-shadow:inset 0 0 0 4px #e00}
+.badges{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.badges span{padding:6px 2px;border-radius:10px;background:#0000000f;font-size:.75rem;opacity:.4}
+.badges span.got{opacity:1;background:#ffd96655;font-weight:700}
+.badges b{display:block;font-size:1.6rem;line-height:1.3}
+.badges span:not(.got) b{filter:grayscale(1)}
+#badge-help{font-size:.85rem}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+@media (max-height:700px){#win .modal-icon{height:64px;font-size:46px}#win h2{font-size:1.5rem}#win dl{margin:8px 0 12px}}
+/* 小手機：把高度留給盤面與按鈕 */
+@media (max-height:700px) and (orientation:portrait){
+  body:has(#s-game:not([hidden])){padding-top:14px}
+  #chapter{margin-top:4px}.status{margin-top:2px}
+  .legend{gap:2px 8px;font-size:.75rem;margin-top:8px}.legend i{width:16px;height:16px}
 }

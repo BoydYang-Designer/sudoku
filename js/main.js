@@ -1,69 +1,106 @@
 const $=id=>document.getElementById(id);
-let theme,board,puzzle,level,items=[],done=false,winTimer;
+let theme,board,puzzle,level,items=[],done=false,winTimer,run;
 const SCREENS=['login','theme','levels','practice','lesson','game'];
 const pic=k=>window.IMAGES?.[k]||`images/${k}.png`;
+// 主題的代表圖：章節棋子，沒有的話用第一個項目
+const mainPic=(t,c=t.chapters[0])=>pic(t.dir+'/'+(c.file||t.file||t.items[0][3]));
 const levelsOf=t=>window.PUZZLES?.[t.dir]||[];
 const chapterOf=(t,k)=>t.chapters.find(c=>k<=c.to)||t.chapters.at(-1);
+const verb=t=>t.verb||'抓';
+// 角色對調的主題（swap）換掉說法：打叉變成放工具，棋子變成要挖的東西
+const words=(text,c)=>theme.swap?text.replace(/打過叉/g,`放過${c?.name||theme.anyMark.slice(1)}`).replace(/放錯/g,`${theme.verb}錯`).replace(/叉錯/g,'標錯').replace(/打叉/g,c?`放${c.name}`:theme.anyMark).replace(/放[上下](一個)?棋子/g,`${theme.verb}到$1${c?.target||theme.anyPiece}`).replace(/棋子/g,c?.target||theme.anyPiece):text;
+const plain=t=>!t||/^data:/.test(t)?'':t,iconText=c=>plain(c.icon);
+const techName=t=>LESSONS.find(x=>x.tech===t)?.title||'';
 const LEVEL_NAMES={easy:'簡單',medium:'普通',hard:'困難'};
 
 // ---------- 畫面切換與彈窗 ----------
 function show(id){saveGame();if(id!=='game')clock.stop();closeModals();SCREENS.forEach(s=>$('s-'+s).hidden=s!==id);
 Music.want(id==='game'||id==='lesson');document.body.dataset.theme=id==='login'?'market':theme.dir;toggleSettings(false);if(id==='theme')pick(theme);if(id==='levels')drawLevels();if(id==='practice')drawLessons();scrollTo(0,0)}
 function openModal(id,focus){$(id).hidden=false;document.querySelectorAll('section').forEach(s=>s.inert=true);$(focus).focus()}
-function closeModals(){clearTimeout(winTimer);$('win').hidden=$('intro').hidden=true;document.querySelectorAll('section').forEach(s=>s.inert=false)}
+function closeModals(){clearTimeout(winTimer);$('win').hidden=$('intro').hidden=$('over').hidden=true;document.querySelectorAll('section').forEach(s=>s.inert=false)}
 const toggleSettings=open=>{wipeReset();$('settings').hidden=!open;$('gear').setAttribute('aria-expanded',open)};
 
 // ---------- 主題選單 ----------
-for(const t of Object.values(THEMES)){const b=document.createElement('button');b.dataset.theme=t.dir;b.innerHTML=`<span aria-hidden="true">${t.piece||t.items[0][1]}</span><b>${t.title}</b>`;b.onclick=()=>pick(t);$('themes').appendChild(b)}
+for(const t of Object.values(THEMES)){const b=document.createElement('button');b.dataset.theme=t.dir;b.innerHTML=`<span aria-hidden="true"></span><b>${t.title}</b>`;put(b.firstChild,mainPic(t),t.piece||t.items[0][1],'');b.onclick=()=>pick(t);$('themes').appendChild(b)}
 function pick(t){theme=t;Store.data.last=t.dir;document.body.dataset.theme=t.dir;
 const total=levelsOf(t).length,cleared=Math.min(Store.theme(t.dir).cleared,total),c=chapterOf(t,Math.min(cleared+1,total));
-$('cover-title').textContent=t.title;$('cover-text').textContent=t.cover||'';$('cover-icon').textContent=c.piece||t.piece||t.items[0][1];
+$('cover-title').textContent=t.title;$('cover-text').textContent=t.cover||'';put($('cover-icon'),mainPic(t,c),c.piece||t.piece||t.items[0][1],'');
 $('cover-progress').textContent=`${c.name}｜已過 ${cleared} / ${total} 關`;$('go').disabled=!total;
 $('go').textContent=!total?'還沒有題目':cleared>=total?'全部過關，選關重玩':cleared||Store.theme(t.dir).saves[1]?`繼續第 ${cleared+1} 關`:'從第 1 關開始';
 [...$('themes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t.dir))}
 const info=m=>$('info').textContent=m||`累計過關 ${Store.data.wins} 次`;
 
 // ---------- 關卡列表 ----------
-function drawLevels(){const total=levelsOf(theme).length,T=Store.theme(theme.dir);let from=1;$('levels').replaceChildren();
+function drawLevels(){const list=levelsOf(theme),total=list.length,T=Store.theme(theme.dir);let from=1;$('badge-help').textContent='獎章：'+BADGES.map(b=>`${b.icon}${b.name}（${words(b.how)}）`).join('、')+'。過了的關卡可以重玩補拿。';$('levels').replaceChildren();
 theme.chapters.forEach((c,i)=>{const to=i===theme.chapters.length-1?total:Math.min(c.to,total);if(from>to)return;
-const box=document.createElement('div'),h=document.createElement('h2'),grid=document.createElement('div');box.className='chapter';
-h.textContent=`第 ${i+1} 章　${c.piece||''}${c.name}${c.target?`　抓 ${c.icon}${c.target}`:''}`;
+const techs=new Set,box=document.createElement('div'),h=document.createElement('h2'),grid=document.createElement('div');box.className='chapter';
+h.textContent=`第 ${i+1} 章　${plain(c.piece)}${c.name}${c.target?`　${verb(theme)} ${iconText(c)}${c.target}`:''}`;
 for(let k=from;k<=to;k++){const b=document.createElement('button'),s=document.createElement('small');b.textContent=k;
-s.textContent=T.best[k]!=null?`✓ ${time(T.best[k])}`:k<=T.cleared?'✓':k===T.cleared+1?'下一關':'🔒';b.disabled=k>T.cleared+1;
-if(k===T.cleared+1)b.className='now';b.setAttribute('aria-label',`第 ${k} 關 ${b.disabled?'未解鎖':s.textContent}`);b.onclick=()=>play(k);b.appendChild(s);grid.appendChild(b)}
-box.append(h,grid);$('levels').appendChild(box);from=to+1})}
+const p=list[k-1],got=BADGES.filter(x=>T.badges[k]?.[x.id]);s.innerHTML=`${LEVEL_NAMES[p.level]} ${p.tech}<br>${k<=T.cleared?got.map(x=>x.icon).join('')||'✓':k===T.cleared+1?'下一關':'🔒'}`;b.disabled=k>T.cleared+1;techs.add(p.tech);
+if(k===T.cleared+1)b.className='now';b.setAttribute('aria-label',`第 ${k} 關 ${LEVEL_NAMES[p.level]} 最高技巧 ${p.tech} ${b.disabled?'未解鎖':k>T.cleared?'下一關':'已過關 '+got.map(x=>x.name).join('、')}`);b.onclick=()=>play(k);b.appendChild(s);grid.appendChild(b)}
+const links=document.createElement('p');links.append('最高技巧，點了去練：',...[...techs].sort().map(t=>{const b=document.createElement('button');b.textContent=`${t} ${techName(t)}`;b.onclick=()=>openLesson(t,'levels');return b}));box.append(h,grid,links);$('levels').appendChild(box);from=to+1})}
 const time=s=>s<60?`${s} 秒`:`${s/60|0}:${String(s%60).padStart(2,'0')}`;
 
 // ---------- 遊戲 ----------
 // 只計算看著遊戲畫面的時間
 const clock={base:0,since:0,go(){this.since||=Date.now()},stop(){this.base=this.ms();this.since=0},ms(){return this.base+(this.since?Date.now()-this.since:0)},set(sec){this.base=sec*1000;this.since=0},sec(){return Math.round(this.ms()/1000)}};
-// 每關固定的區域圖示順序，重玩時不會變
+// 每關固定的區域顏色順序，重玩時不會變
 function areaOrder(k,len){let x=k*7919+17;const a=[...Array(len).keys()];for(let i=len-1;i>0;i--){x=(x*1103515245+12345)%2147483648;const j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-// 盤面 n 區各自的 [名稱, 圖示, 顏色, 棋子圖片, 棋子圖示, 打叉圖片]
-function dress(k,n,c){const file=c.file||theme.file,piece=c.piece||theme.piece;
-return areaOrder(k,theme.items.length).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/mark')]})}
+// 盤面 n 區各自的 [名稱, 圖示, 顏色, 棋子圖片, 棋子圖示, 打叉圖片, 區域稱呼, 代替叉的角色]
+function dress(k,n,c){const swap=theme.swap,file=swap?c.tfile:c.file||theme.file,piece=swap?c.icon:c.piece||theme.piece;
+return areaOrder(k,theme.items.length).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap?c.piece:'']})}
 const saveKey=()=>puzzle.regions.flat().join('');
 function saveGame(){if(!board||done||$('s-game').hidden)return;const S=Store.theme(theme.dir).saves,cells=board.dump();
-if(/[^0]/.test(cells))S[level]={key:saveKey(),cells,sec:clock.sec()};else delete S[level];Store.save()}
+if(/[^0]/.test(cells)||run.lives<RULES.lives||run.hints<RULES.hints)S[level]={key:saveKey(),cells,sec:clock.sec(),...run};else delete S[level];Store.save()}
+const targetOf=p=>RULES.fast[p.size+p.level]||RULES.fastDefault;
 function play(k){const p=levelsOf(theme)[k-1];if(!p)return;show('game');level=k;puzzle={regions:p.regions.map(r=>[...r].map(Number)),solution:p.solution};
 const c=chapterOf(theme,k),n=p.size;items=dress(k,n,c);
 // 題目換過的話，舊的盤面不能沿用
 let s=Store.theme(theme.dir).saves[k];if(s&&(s.key!==saveKey()||s.cells.length!==n*n))s=null;
-$('title').textContent=`第 ${k} 關`;$('chapter').textContent=`${c.name}${c.target?` 抓 ${c.icon}${c.target}`:''}｜${n}×${n} ${LEVEL_NAMES[p.level]}`;
-done=false;clock.set(s?s.sec:0);board=createBoard($('board'),puzzle,items,onMove,s?.cells,{auto:()=>Store.data.settings.auto});$('msg').textContent=s?'已接續上次的盤面':'';
+// 舊紀錄裡放錯的棋子直接拿掉，不扣命
+const cells=s&&[...s.cells].map((v,i)=>v==='2'&&puzzle.solution[i/n|0]!==i%n?'0':v).join('');run=Store.run(s);
+$('title').textContent=`第 ${k} 關`;$('chapter').textContent=`${c.name}${c.target?` ${verb(theme)} ${iconText(c)}${c.target}`:''}｜${n}×${n} ${LEVEL_NAMES[p.level]}`;
+const link=document.createElement('button');link.textContent=`練 ${p.tech}`;link.setAttribute('aria-label',`這關最高技巧 ${p.tech} ${techName(p.tech)}，去練習`);link.onclick=()=>openLesson(p.tech,'game');$('chapter').append(link);
+$('kill-text').textContent=words('可打叉',c);
+done=false;clock.set(s?s.sec:0);board=createBoard($('board'),puzzle,items,onMove,cells,{auto:()=>Store.data.settings.auto});drawRun();$('msg').textContent=s?'已接續上次的盤面':'';
 const first=k===1||theme.chapters.some(x=>x.to===k-1);if(first&&!s)openIntro(c);else clock.go()}
+const howTo=c=>theme.swap?`點一下放${c.name}，表示這格找過了；快速點兩下挖${c.target}。`:`點一下打叉，快速點兩下放${theme.piece?c.name:'上去'}。`;
 function openIntro(c){const i=theme.chapters.indexOf(c)+1;$('intro-title').textContent=`第 ${i} 章　${c.name}`;icons($('intro-icon'),c);
-$('intro-text').textContent=c.target?`這次要抓的是「${c.target}」。\n每橫排、每直排、每個區域各派一位${c.name}，彼此不能相鄰。`:`${theme.cover}。\n每橫排、每直排、每個區域各放一個，彼此不能相鄰。`;
+$('intro-text').textContent=c.target?`這次要${verb(theme)}的是「${c.target}」。\n每橫排、每直排、每個區域${theme.swap?`各有一個${c.target}`:`各派一位${c.name}`}，彼此不能相鄰。\n${howTo(c)}\n${words('放錯')}扣一條命，每關 ${RULES.lives} 條命、${RULES.hints} 次提示。`:`${theme.cover}。\n每橫排、每直排、每個區域各放一個，彼此不能相鄰。\n${howTo(c)}\n放錯扣一條命，每關 ${RULES.lives} 條命、${RULES.hints} 次提示。`;
 openModal('intro','intro-go')}
-function icons(el,c){el.textContent='';el.classList.toggle('pair',!!c.target);put(el,items[0][3],items[0][4]||items[0][1],'');
-if(c.target){const a=document.createElement('small'),b=document.createElement('span');a.textContent='▶';b.textContent=c.icon;el.append(a,b)}}
-function onMove(v,win,bad){Sound.play(win?'win':bad?'error':v===2?'place':'mark');if(!win){$('msg').textContent='';saveGame();return}if(done)return;
-clock.stop();done=true;const s=clock.sec(),isNew=level>Store.theme(theme.dir).cleared,best=Store.clear(theme.dir,level,s);
-$('msg').textContent=`過關！用時 ${time(s)}，最佳 ${time(best)}`;winTimer=setTimeout(openWin,600,s,best,isNew)}
+function icons(el,c){el.classList.toggle('pair',!!c.target);put(el,theme.swap?pic(theme.dir+'/'+c.file):items[0][3],theme.swap?c.piece:items[0][4]||items[0][1],'');
+if(c.target){const a=document.createElement('small'),b=document.createElement('span');a.textContent='▶';put(b,c.tfile&&pic(theme.dir+'/'+c.tfile),c.icon,'');el.append(a,b)}}
+function onMove(what,win,right){
+Sound.play(win?'win':{place:'place',error:'error'}[what]||'mark');$('msg').textContent=board.hint()?tip:'';if(what==='mark'&&!right)run.crossed=true;
+if(what==='error'){run.lives--;drawRun(true);if(!run.lives)return gameOver();$('msg').textContent=`${theme.swap?`這裡沒有${chapterOf(theme,level).target}`:'放錯了'}，扣一條命，還有 ${run.lives} 條。`}
+if(!win)return saveGame();if(done)return;
+clock.stop();done=true;const s=clock.sec(),result={...run,sec:s,target:targetOf(levelsOf(theme)[level-1])},got=BADGES.filter(b=>b.ok(result)).map(b=>b.id);
+const isNew=level>Store.theme(theme.dir).cleared,best=Store.clear(theme.dir,level,s,got);drawRun();
+$('msg').textContent=`過關！用時 ${time(s)}，最佳 ${time(best)}`;winTimer=setTimeout(openWin,600,s,best,isNew,got)}
+// 命用完：這關從頭來，命和提示補滿
+function gameOver(){clock.stop();done=true;board.lock();delete Store.theme(theme.dir).saves[level];Store.save();const c=chapterOf(theme,level),p=levelsOf(theme)[level-1];
+put($('over-icon'),c.tfile&&pic(theme.dir+'/'+c.tfile),c.icon||'💔','');$('over-title').textContent=theme.lost||c.target?theme.lost||`${c.target}跑掉了！`:'命用完了';$('over-text').textContent=`第 ${level} 關重新開始，命和提示都會補滿。`;
+$('over-practice').textContent=`練 ${p.tech}`;$('over-practice').onclick=()=>openLesson(p.tech,'game');winTimer=setTimeout(openModal,600,'over','retry')}
+function restart(){closeModals();board.reset();run=Store.run();done=false;clock.set(0);clock.go();$('msg').textContent='';drawRun();saveGame()}
+function drawRun(hit){$('lives').textContent='❤️'.repeat(run.lives)+'🖤'.repeat(RULES.lives-run.lives);$('lives').setAttribute('aria-label',`剩 ${run.lives} 條命`);$('lives').classList.remove('hit');if(hit){void $('lives').offsetWidth;$('lives').classList.add('hit')}
+$('hint').textContent=`提示 ${run.hints}`;drawTimer()}
+const mmss=s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`;
+function drawTimer(){if($('s-game').hidden||!level)return;const t=targetOf(levelsOf(theme)[level-1]),s=clock.sec();$('timer').textContent=`⏱ ${mmss(s)}${s<=t?`　⚡ ${mmss(t)} 內`:''}`}
+setInterval(drawTimer,500);
+// 提示：第一次只說技巧和要看哪裡，同一步再按一次才標出答案，合計扣一次。檢查放錯、叉錯不扣
+let tip='';
+function useHint(){if(done)return;const h=findHint(puzzle.regions,board.state,puzzle.solution,g=>items[g][6]),say=t=>$('msg').textContent=tip=words(t,chapterOf(theme,level));
+if(!h)return say('這題找不到下一步提示');if(h.fix){board.draw(h);return say(h.text)}
+// 上一個提示還沒做完：再按只會標答案或重說一次，不換下一步也不扣
+const cur=board.hint();if(cur&&!cur.fix){board.draw({...cur,peek:false});return say(cur.text)}
+if(run.paid===h.id){board.draw(h);return say(h.text)}
+if(!run.hints)return say('這關的提示用完了。叉錯的話，按提示還是會告訴你。');
+run.hints--;run.paid=h.id;drawRun();saveGame();board.draw({...h,peek:true});say(`技巧 ${h.tech}「${techName(h.tech)}」：看藍框的${h.who}。想不到再按一次，會標出答案。`)}
+
 // 過關畫面稍等一下再跳出，讓玩家看到完成的盤面，也避免手機誤點到按鈕
-function openWin(s,best,isNew){const c=chapterOf(theme,level),last=level>=levelsOf(theme).length,up=!last&&chapterOf(theme,level+1)!==c?chapterOf(theme,level+1):null;
-$('win-title').textContent=c.target?`抓到${c.target}了！`:theme.win;icons($('win-icon'),c);
-$('win-note').textContent=last?'🎉 全部關卡都過了！':up&&isNew?`🎉 進入下一章：${up.piece||''}${up.name}`:`第 ${level} 關完成`;
+function openWin(s,best,isNew,got){$('win-badges').innerHTML=BADGES.map(b=>`<span class="${got.includes(b.id)?'got':''}"><b>${b.icon}</b>${b.name}</span>`).join('');const c=chapterOf(theme,level),last=level>=levelsOf(theme).length,up=!last&&chapterOf(theme,level+1)!==c?chapterOf(theme,level+1):null;
+$('win-title').textContent=c.target?`${verb(theme)}到${c.target}了！`:theme.win;icons($('win-icon'),c);
+$('win-note').textContent=last?'🎉 全部關卡都過了！':up&&isNew?`🎉 進入下一章：${plain(up.piece)}${up.name}`:`第 ${level} 關完成`;
 $('win-time').textContent=time(s);$('win-best').textContent=time(best);$('next').textContent=last?'回關卡列表':'下一關';
 $('confetti').innerHTML=Array.from({length:28},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%7)*.12}s;background:${C[i%C.length]}"></i>`).join('');openModal('win','next')}
 
@@ -74,9 +111,11 @@ $('levels-back').onclick=$('back').onclick=()=>show('theme');$('to-levels').oncl
 $('go').onclick=()=>{const k=Store.theme(theme.dir).cleared+1;k>levelsOf(theme).length?show('levels'):play(k)};
 $('next').onclick=()=>level>=levelsOf(theme).length?show('levels'):play(level+1);$('view').onclick=closeModals;
 $('intro-go').onclick=()=>{closeModals();clock.go()};
-$('undo').onclick=()=>{board.undo();saveGame()};
-$('reset').onclick=()=>{closeModals();board.reset();done=false;clock.set(0);clock.go();$('msg').textContent='';saveGame()};
-$('hint').onclick=()=>{if(done)return;const h=findHint(puzzle.regions,board.state,puzzle.solution,g=>items[g][1]+items[g][0]);board.draw(h);$('msg').textContent=h?h.text:'這題找不到下一步提示'};
+$('undo').onclick=()=>{if(done)return;board.undo();$('msg').textContent='';saveGame()};
+
+$('retry').onclick=restart;$('over-levels').onclick=()=>show('levels');
+$('reset').onclick=restart;
+$('hint').onclick=useHint;
 // 設定：存在瀏覽器，清除遊玩紀錄時保留
 const SETTINGS={sound:'音效',music:'音樂',auto:'自動打叉'};
 function drawSettings(){for(const[k,name]of Object.entries(SETTINGS)){const on=Store.data.settings[k];$(k).textContent=`${name}：${on?'開':'關'}`;$(k).setAttribute('aria-pressed',on)}Sound.on=Store.data.settings.sound;Music.on=Store.data.settings.music;Music.update()}
@@ -85,9 +124,9 @@ $('exp').onclick=()=>Store.export();
 $('imp').onchange=async e=>{try{Store.merge(JSON.parse(await e.target.files[0].text()));Store.save();pick(theme);info('紀錄已匯入')}catch(x){info('匯入失敗：檔案格式不符')}e.target.value=''};
 // 按兩次才清除：第一次變成確認，4 秒沒按就恢復
 let wipeTimer;const wipeReset=()=>{clearTimeout(wipeTimer);$('wipe').classList.remove('sure');$('wipe').textContent='清除遊玩紀錄'};
-$('wipe').onclick=()=>{const sure=$('wipe').classList.contains('sure');wipeReset();if(sure){Store.wipe();pick(theme);return info('已清除，三個主題都從第 1 關開始')}
+$('wipe').onclick=()=>{const sure=$('wipe').classList.contains('sure');wipeReset();if(sure){Store.wipe();pick(theme);return info('已清除，所有主題都從第 1 關開始')}
 $('wipe').classList.add('sure');$('wipe').textContent='再按一次，確定清除';wipeTimer=setTimeout(wipeReset,4000)};
-window.onkeydown=e=>{if(e.key!=='Escape')return;if(!$('win').hidden)closeModals();else if(!$('intro').hidden)$('intro-go').click();else toggleSettings(false)};
+window.onkeydown=e=>{if(e.key!=='Escape')return;if(!$('win').hidden)closeModals();else if(!$('intro').hidden)$('intro-go').click();else if(!$('over').hidden)restart();else toggleSettings(false)};
 // 離開分頁時暫停計時並存檔，回來再繼續
 document.addEventListener('visibilitychange',()=>{if($('s-game').hidden||done)return;if(document.hidden){saveGame();clock.stop()}else if($('intro').hidden)clock.go()});
 window.addEventListener('pagehide',saveGame);

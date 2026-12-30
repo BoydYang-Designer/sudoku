@@ -1,11 +1,17 @@
-請用以下檔名（PNG）：
-mark.png
-chicken.png
-bubbletea.png
-omelet.png
-ice.png
-goldfish.png
-balloon.png
-corn.png
-tofu.png
-tanghulu.png
+夜市喬攤位：把圖片放在這個資料夾（images/market/），檔名要和下面完全一樣。
+格式：PNG、正方形、透明背景，建議 384×384 像素。
+補一張就生效一張，沒補的會用符號代替。建議用 tools/prompt.html 產生 Prompt 和處理圖片。
+
+先補（盤面上的棋子）
+chicken.png　雞排
+bubbletea.png　珍奶
+omelet.png　蚵仔煎
+ice.png　剉冰
+goldfish.png　撈金魚
+balloon.png　射氣球
+corn.png　烤玉米
+tofu.png　臭豆腐
+tanghulu.png　糖葫蘆
+
+可以不補（盤面上的叉）
+mark.png　打叉

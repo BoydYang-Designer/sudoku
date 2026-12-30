@@ -58,13 +58,26 @@ L.all.forEach(i=>{if(at(i)===2)L.place(i)});L.all.forEach(i=>{if(at(i)===1)L.ope
 if(!L.left(0).length)return null;
 const s=nextStep(L);if(!s)return null;
 return{tech:s.tech,place:s.place!=null?[rc(s.place)]:[],kill:(s.kill||[]).map(rc),focus:s.focus.map(rc),
-text:`技巧 ${s.tech}「${TECHS[s.tech][0]}」：${explain(s,areaName).why}`}}
+who:explain(s,areaName).who,zone:zoneOf(s,reg),id:JSON.stringify([s.tech,s.areas,s.lines]),text:`技巧 ${s.tech}「${TECHS[s.tech][0]}」：${explain(s,areaName).why}`}}
+// 這一步要看的是整排（true）還是整區
+const byLine=s=>s.tech==='T3'||s.tech==='T5'||s.form==='lines'||!s.areas.length;
+// 要看的整區或整排的所有格子，給盤面畫框
+function zoneOf(s,reg){return reg.flatMap((row,r)=>row.map((g,c)=>[r,c,g])).filter(([r,c,g])=>byLine(s)?s.lines.some(([t,i])=>(t===1?r:c)===i):s.areas.includes(g)).map(([r,c])=>[r,c])}
+// 技巧練習：把題目旋轉或鏡射成 8 種方向之一（m 是 0～7，0 是原樣）
+function turnBoard(q,m){const turn=g=>{g=g.map(r=>[...r]);if(m&4)g=g[0].map((_,c)=>g.map(r=>r[c]));if(m&2)g.reverse();if(m&1)g.forEach(r=>r.reverse());return g.map(r=>r.join(''))};return{regions:turn(q.regions),cells:turn(q.cells)}}
+// 練習題的答案：T1 是棋子影響到的格子，其他當場推算。also 是同技巧也能放的其他格
+function lessonAnswer(tech,q){const reg=q.regions.map(r=>[...r].map(Number)),cells=[...q.cells.join('')].map(Number),L=createLogic(reg);
+if(tech==='T1'){const at=cells.indexOf(2);return{tech,reg,kill:L.all.filter(i=>L.hits(i,at)&&!cells[i]),focus:[at]}}
+cells.forEach((v,i)=>{if(v===2)L.place(i)});cells.forEach((v,i)=>{if(v===1)L.open[i]=false});const s=nextStep(L);
+const also=s.place==null?[]:(tech==='T2'?[0]:[1,2]).flatMap(t=>L.left(t).map(k=>L.cells(t,k)).filter(c=>c.length===1).map(c=>c[0]));return{reg,...s,also,zone:zoneOf(s,reg)}}
+// 旋轉後先找到的技巧可能變成別種（例如 T7 變 T8），只留仍然教同一個技巧的方向
+const turnsOf=(tech,q)=>[0,1,2,3,4,5,6,7].filter(m=>lessonAnswer(tech,turnBoard(q,m)).tech===tech);
 // 把一步推理寫成白話。who 是要看的區域或排，why 是完整理由（提示與技巧練習共用）
 function explain(s,areaName){const k=s.areas.length,A=s.areas.map(g=>`「${areaName(g)}」`).join('、'),B=s.lines.map(([t,i])=>`第 ${i+1} ${t===1?'橫排':'直排'}`).join('、');
-const byLine=s.tech==='T3'||s.tech==='T5'||s.form==='lines'||!A,why={T2:()=>`${A}只剩這一格可以放。`,T3:()=>`${B}只剩這一格可以放。`,
+const why={T2:()=>`${A}只剩這一格可以放。`,T3:()=>`${B}只剩這一格可以放。`,
 T4:()=>`${A}能放的格子全在${B}，所以這排的其他區都不能放。`,
 T5:()=>`${B}能放的格子全屬於${A}，所以這區在別排的格子都不能放。`,
 T6:()=>`不管${A||B}放在哪一格，都會擋到標示的格子，所以那裡不能放。`,
 multi:()=>s.form==='areas'?`${A}這 ${k} 區能放的格子只落在${B}，剛好占滿這 ${k} 排，所以這些排的其他區都不能放。`
 :`${B}這 ${k} 排能放的格子只屬於${A}，剛好用掉這 ${k} 區，所以這些區在別排的格子都不能放。`};
-return{who:byLine?B:A,why:(why[s.tech]||why.multi)()}}
+return{who:byLine(s)?B:A,why:(why[s.tech]||why.multi)()}}

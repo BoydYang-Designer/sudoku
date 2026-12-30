@@ -6,7 +6,7 @@
 
 指令用法：
   python make_puzzles.py --theme police --size 6 --level medium --count 10
-  python make_puzzles.py --plan          把三個主題補到 PLAN 的關卡數
+  python make_puzzles.py --plan          把每個主題補到 PLAN 的關卡數
 """
 import argparse
 import json
@@ -61,13 +61,13 @@ class Board:
 
 
 def next_step(b, open_, left):
-    """回傳 (等級, 要放的格子或 None, 要排除的格子)；順序與 solver.js 的 nextStep 相同。"""
+    """回傳 (技巧編號, 要放的格子或 None, 要排除的格子)；順序與 solver.js 的 nextStep 相同。"""
     units, line = b.units, b.line
     for t in range(3):
         for k in left[t]:
             c = open_ & units[t][k]
             if c and not c & (c - 1):
-                return 1, c.bit_length() - 1, 0
+                return (3 if t else 2), c.bit_length() - 1, 0
     for g in left[0]:  # T4
         c = open_ & units[0][g]
         for t in (1, 2):
@@ -75,14 +75,14 @@ def next_step(b, open_, left):
             if len(ks) == 1:
                 kill = open_ & units[t][ks.pop()] & ~units[0][g]
                 if kill:
-                    return 2, None, kill
+                    return 4, None, kill
     for t in (1, 2):  # T5
         for k in left[t]:
             gs = {b.area[i] for i in bits(open_ & units[t][k])}
             if len(gs) == 1:
                 kill = open_ & units[0][gs.pop()] & ~units[t][k]
                 if kill:
-                    return 2, None, kill
+                    return 5, None, kill
     for t in range(3):  # T6
         for k in left[t]:
             c = open_ & units[t][k]
@@ -91,7 +91,7 @@ def next_step(b, open_, left):
                 for i in bits(c):
                     kill &= b.hits[i]
                 if kill:
-                    return 2, None, kill
+                    return 6, None, kill
     for k in range(2, len(left[0])):  # T7～T9
         for t in (1, 2):
             for a, z in ((0, t), (t, 0)):
@@ -106,30 +106,30 @@ def next_step(b, open_, left):
                             kill |= units[z][x]
                         kill &= open_ & ~own
                         if kill:
-                            return 3, None, kill
+                            return (9 if k > 2 else 8 if a else 7), None, kill
     return None
 
 
 def grade(reg):
-    """回傳 (難度, 費力程度)；需要假設推理時難度為 None。"""
+    """回傳 (難度, 費力程度, 最高技巧)；需要假設推理時難度為 None。"""
     b = Board(reg)
     n = b.n
     open_, left = (1 << n * n) - 1, [set(range(n)) for _ in range(3)]
-    top, effort = 1, 0
+    top, effort = 2, 0
     while left[0]:
         step = next_step(b, open_, left)
         if step is None:
-            return None, 0
-        lv, place, kill = step
-        top = max(top, lv)
-        effort += (1, 3, 8)[lv - 1]
+            return None, 0, None
+        tech, place, kill = step
+        top = max(top, tech)
+        effort += (1, 3, 8)[(tech - 1) // 3]
         if place is None:
             open_ &= ~kill
         else:
             open_ &= ~(b.hits[place] | 1 << place)
             for t in range(3):
                 left[t].discard(b.line[t][place])
-    return LEVELS[top - 1], effort
+    return LEVELS[(top - 1) // 3], effort, f"T{top}"
 
 
 def solutions(reg, limit=2):
@@ -223,14 +223,14 @@ def generate(n, level, count, seen, on_step=None, stop=None):
     made = []
     while len(made) < count and not (stop and stop.is_set()):
         reg, sol = make_unique(n)
-        lv, effort = grade(reg)
+        lv, effort, tech = grade(reg)
         if lv != level:
             continue
         sig = signature(reg)
         if sig in seen:
             continue
         seen.add(sig)
-        made.append((effort, {"size": n, "level": level, "regions": ["".join(map(str, r)) for r in reg], "solution": sol}))
+        made.append((effort, {"size": n, "level": level, "tech": tech, "regions": ["".join(map(str, r)) for r in reg], "solution": sol}))
         if on_step:
             on_step(len(made))
     return [p for _, p in sorted(made, key=lambda x: x[0])]

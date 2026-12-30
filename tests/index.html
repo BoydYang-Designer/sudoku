@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>解謎樂園測試</title>
 <style>body{font:16px/1.6 system-ui,sans-serif;max-width:800px;margin:auto;padding:12px}li{margin:6px 0}.ok{color:#0a7d33}.bad{color:#c00;font-weight:bold}</style></head><body>
 <h1>解謎樂園測試</h1><p id="sum" role="status">測試中…</p><ol id="list"></ol>
-<script src="../js/solver.js"></script><script src="../js/generator.js"></script><script src="../js/storage.js"></script><script src="../data/themes.js"></script><script src="../data/puzzles.js"></script><script src="../data/lessons.js"></script><script src="solver.test.js"></script>
+<script src="../js/solver.js"></script><script src="../js/generator.js"></script><script src="../js/storage.js"></script><script src="../data/themes.js"></script><script src="../data/puzzles.js"></script><script src="../data/lessons.js"></script><script src="../data/rules.js"></script><script src="solver.test.js"></script>
 <script>
 let k=0,bad=0;(function next(){if(k===TESTS.length){sum.textContent=bad?`有 ${bad} 項失敗`:`全部 ${k} 項通過`;sum.className=bad?'bad':'ok';return}
 sum.textContent=`測試中，第 ${k+1} / ${TESTS.length} 項…`;setTimeout(()=>{const r=runTest(TESTS[k++]),li=document.createElement('li');li.textContent=r.text;li.className=r.ok?'ok':'bad';bad+=!r.ok;list.appendChild(li);next()},20)})();
