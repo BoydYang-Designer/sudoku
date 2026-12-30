@@ -1,7 +1,45 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>解謎樂園</title><link rel="stylesheet" href="css/style.css"></head><body>
-<section id="s-login"><h1>解謎樂園</h1><p><input placeholder="帳號" disabled> <input type="password" placeholder="密碼" disabled></p><p><button disabled>雲端登入（尚未開放）</button></p><p><button id="local">本機遊玩</button></p></section>
-<section id="s-theme" hidden><h1>選擇主題</h1><div id="themes"></div><h2>設定與紀錄</h2><div class="bar"><button id="sound">音效：開</button><button id="exp">匯出紀錄檔</button><label class="file">匯入紀錄檔 <input type="file" id="imp" accept=".json"></label></div><p id="info" role="status"></p><button id="home">回首頁</button></section>
-<section id="s-game" hidden><h1 id="title"></h1>
-<div class="bar"><button id="back">回選單</button><select id="skin" aria-label="主題"></select><select id="level" aria-label="難度"><option value="easy">簡單</option><option value="normal">一般（不分級）</option></select><select id="size" aria-label="盤面大小"><option>5</option><option selected>6</option><option>7</option><option>8</option></select><button id="new">新題目</button><button id="undo">復原</button><button id="reset">重來</button><button id="hint">提示</button></div>
-<div id="board"></div><p id="msg" role="status"></p><p>點一下打叉，再點一下放置，第三下清除。按住拖曳可連續打叉。</p></section>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>解謎樂園</title><link rel="stylesheet" href="css/style.css"></head><body data-theme="market">
+
+<section id="s-login">
+<div class="sign hero"><h1>解謎樂園</h1></div>
+<p class="tagline">逛夜市、抓小偷、種花草</p>
+<p><button id="local" class="primary big">本機遊玩</button></p>
+<div class="card login">
+<p><input placeholder="帳號" aria-label="帳號" disabled> <input type="password" placeholder="密碼" aria-label="密碼" disabled></p>
+<p><button disabled>雲端登入（尚未開放）</button></p>
+</div>
+</section>
+<section id="s-theme" hidden>
+<button id="gear" aria-label="設定與紀錄" aria-expanded="false" aria-controls="settings">⚙️</button>
+<div class="sign"><h1>選擇主題</h1></div>
+<div id="settings" class="card" hidden>
+<h2>設定與紀錄</h2>
+<div class="bar"><button id="sound">音效：開</button><button id="exp">匯出紀錄檔</button><label class="file">匯入紀錄檔<input type="file" id="imp" accept=".json"></label></div>
+<p id="info" role="status"></p>
+</div>
+<div id="cover" aria-live="polite"><div id="cover-icon" aria-hidden="true"></div><h2 id="cover-title"></h2><p id="cover-text"></p><div id="cover-items" aria-hidden="true"></div></div>
+<div id="themes" role="group" aria-label="主題"></div>
+<p><button id="go" class="primary big">開始</button></p>
+<p><button id="home">回首頁</button></p>
+</section>
+<section id="s-game" hidden>
+<header><button id="back">回選單</button><div class="sign"><h1 id="title"></h1></div><button id="new">新題目</button></header>
+<div class="bar options"><select id="level" aria-label="難度"><option value="easy">簡單</option><option value="medium">普通</option><option value="hard">困難</option></select><select id="size" aria-label="盤面大小"><option value="5">5×5</option><option value="6" selected>6×6</option><option value="7">7×7</option><option value="8">8×8</option></select></div>
+<div id="board"></div>
+<p id="msg" role="status"></p>
+<div class="bar actions"><button id="undo">復原</button><button id="hint" class="primary">提示</button><button id="reset">重來</button></div>
+<p class="legend"><span><i class="h-place"></i>可放</span><span><i class="h-kill"></i>可打叉</span><span><i class="h-focus"></i>推理依據</span><span><i class="h-fix"></i>要改正</span></p>
+<p class="help">點一下打叉，再點一下放置，第三下清除。按住拖曳可連續打叉。</p>
+</section>
+<div id="win" hidden>
+<div id="confetti" aria-hidden="true"></div>
+<div class="card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+<div id="win-icon" aria-hidden="true"></div>
+<h2 id="win-title"></h2>
+<dl><div><dt>本次</dt><dd id="win-time"></dd></div><div><dt>最佳</dt><dd id="win-best"></dd></div></dl>
+<p id="win-note" hidden>重玩同一題，不計入紀錄</p>
+<button id="again" class="primary big">再來一題</button>
+<div class="bar"><button id="view">看盤面</button><button id="menu">回選單</button></div>
+</div>
+</div>
 <script src="data/themes.js"></script><script src="data/images.js"></script><script src="data/puzzles.js"></script><script src="js/solver.js"></script><script src="js/generator.js"></script><script src="js/board.js"></script><script src="js/storage.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script></body></html>
