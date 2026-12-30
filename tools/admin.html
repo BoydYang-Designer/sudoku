@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>遊戲維護器</title>
+<style>body{font:15px/1.6 system-ui,sans-serif;max-width:900px;margin:auto;padding:12px;background:#f4f5fa;color:#1c2147}button,select,input,textarea{font:inherit;padding:5px 8px;margin:2px}textarea{width:100%;box-sizing:border-box;height:90px}.wrap{overflow-x:auto}td{border-bottom:1px solid #ccd;padding:4px 8px;white-space:nowrap}[aria-pressed=true]{background:#ffc933}[hidden]{display:none}img{object-fit:contain}</style></head><body>
+<h1>遊戲維護器</h1><div id="tabs"></div>
+<section id="p"><h2>題庫</h2><p>題目由程式產生並驗證唯一解，不需要 AI prompt。</p>
+<select id="lv"><option value="easy">簡單</option><option value="normal">一般</option></select><select id="sz"><option>5</option><option>6</option><option>7</option><option>8</option></select><input id="num" type="number" value="20" min="1" max="200" aria-label="題數"><button id="gen">產生題目</button><button id="clr">清空此類</button><button id="pexp">匯出 puzzles.js</button><p id="pinfo" role="status"></p></section>
+<section id="i" hidden><h2>圖庫</h2><select id="th"></select> <label><input type="checkbox" id="only">只看缺圖</label><p id="tot"></p><div class="wrap"><table id="tbl"></table></div>
+<h3>Prompt：<span id="sn"></span></h3>
+<select id="use"><option value="icon">盤面圖示</option><option value="album">圖鑑插圖</option></select>
+<input id="sty" list="l1" value="cute flat vector, thick outline" aria-label="畫風"><datalist id="l1"><option value="cute flat vector, thick outline"><option value="soft watercolor"><option value="clay miniature"><option value="pixel art"></datalist>
+<input id="more" placeholder="其他細節：稀有度、角色、比例" aria-label="其他細節">
+<textarea id="out"></textarea><button id="cp">複製 Prompt</button>
+<p>加入候選圖 <input type="file" id="up" accept="image/*" multiple></p><div id="cands"></div>
+<button id="del">刪除套用中的圖</button><button id="iexp">匯出 images.js</button><button id="bak">備份圖庫</button> 還原 <input type="file" id="res" accept=".json"><p id="im" role="status"></p></section>
+<section id="a" hidden><h2>音效</h2><p>所有主題共用。把 MP3 放進 audio/sfx/（背景音樂放 audio/bgm/）。</p><div class="wrap"><table id="snd"></table></div></section>
+<script src="../data/themes.js"></script><script src="../data/images.js"></script><script src="../data/puzzles.js"></script><script src="../js/solver.js"></script><script src="../js/generator.js"></script>
+<script>
+const $=id=>document.getElementById(id),el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e},btn=(x,fn)=>{const b=el('button',x);b.onclick=()=>fn(b);return b};
+const row=cells=>{const r=el('tr');cells.forEach(c=>{const d=el('td');d.append(c);r.appendChild(d)});return r};
+const copy=(text,b)=>{const t=el('textarea',text);document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();if(ok){const o=b.textContent;b.textContent='已複製';setTimeout(()=>b.textContent=o,900)}else prompt('請手動複製',text)};
+const down=(name,text)=>{const a=el('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()};
+[['p','題庫'],['i','圖庫'],['a','音效']].forEach(([id,n],k)=>{const b=btn(n,()=>{['p','i','a'].forEach(s=>$(s).hidden=s!==id);[...$('tabs').children].forEach(c=>c.setAttribute('aria-pressed',c===b))});b.setAttribute('aria-pressed',!k);$('tabs').appendChild(b)});
+// 題庫
+const bank=window.PUZZLES||{};let dirty=false,busy=false;
+const pinfo=m=>$('pinfo').textContent=(m?m+'｜':'')+'目前題庫：'+(Object.entries(bank).filter(([,v])=>v.length).map(([k,v])=>`${k} ${v.length}題`).join('、')||'空（遊戲即時出題）');
+$('gen').onclick=()=>{const n=+$('sz').value,lv=$('lv').value;if(busy)return;if(lv==='easy'&&n>6)return pinfo('簡單只支援 5、6');let left=Math.min(200,+$('num').value||0),tries=left*3;const list=bank[lv+n]??=[],seen=new Set(list.map(p=>JSON.stringify(p.regions)));busy=true;
+(function step(){if(left<=0||tries--<=0){busy=false;return pinfo('完成')}const p=lv==='easy'?generateEasy(n):generate(n),k=JSON.stringify(p.regions);if(!seen.has(k)){seen.add(k);list.push(p);left--;dirty=true}pinfo(`產生中，剩 ${left}`);setTimeout(step)})()};
+$('clr').onclick=()=>{if(busy)return;delete bank[$('lv').value+$('sz').value];dirty=true;pinfo('已清空，匯出後生效')};
+$('pexp').onclick=()=>{down('puzzles.js','window.PUZZLES='+JSON.stringify(bank));dirty=false;pinfo('請覆蓋 data/puzzles.js')};
+window.onbeforeunload=()=>dirty?true:undefined;
+// 圖庫
+let lib={},db,slot;const found={};
+for(const[k,t]of Object.entries(THEMES))$('th').add(new Option(t.title+(t.items.length<8?'（不足 8 項）':''),k));
+const slots=k=>{const t=THEMES[k];return(t.file?[[t.file,t.title+'棋子']]:t.items.map(x=>[x[3],x[0]])).concat([['mark','打叉']]).map(([f,n])=>({id:k+'/'+f,f:f+'.png',dir:'images/'+k,n,en:f==='mark'?t.markEn||'small cross marker':t.en?.[f]||f,bg:t.bg||t.title}))};
+const state=x=>window.IMAGES?.[x.id]?'已有（images.js）':found[x.id]?'已有（資料夾）':lib[x.id]?.list.length?'圖庫有圖，未匯出':'缺圖';
+const save=()=>{if(!db)return $('im').textContent='無法自動保存，請備份';db.transaction('s','readwrite').objectStore('s').put(lib,'lib')};
+function text(){const s=slots($('th').value).find(x=>x.id===slot),m=$('more').value;$('sn').textContent=s.n;
+$('out').value=($('use').value==='icon'?`Simple game icon of ${s.en}, single object centered, plain white background, square 1:1`:`Collectible album illustration of ${s.en}, scene: ${s.bg}`)+`. Style: ${$('sty').value}.${m?' '+m+'.':''} No text, no logos, no watermark.`}
+function draw(){const list=slots($('th').value);if(!list.some(x=>x.id===slot))slot=list[0].id;
+const every=Object.keys(THEMES).flatMap(slots);$('tot').textContent=`全部主題共 ${every.length} 張，遊戲還缺 ${every.filter(x=>!state(x).startsWith('已有')).length} 張`;
+$('tbl').replaceChildren(...list.filter(x=>!$('only').checked||!state(x).startsWith('已有')).map(x=>{const b=btn(x.n,()=>{slot=x.id;draw()});b.setAttribute('aria-pressed',x.id===slot);return row([b,state(x),x.dir+'/'+x.f,btn('複製檔名',b=>copy(x.f,b)),btn('複製路徑',b=>copy(x.dir+'/'+x.f,b)),btn('複製 Prompt',b=>{slot=x.id;draw();copy($('out').value,b)})])}));
+const e=lib[slot];$('cands').replaceChildren(...(e?.list||[]).map((u,i)=>{const b=btn('',()=>{e.use=i;save();draw()}),m=el('img');m.src=u;m.width=m.height=90;m.alt='候選'+(i+1);b.append(m,i===e.use?'套用中':'套用');b.setAttribute('aria-pressed',i===e.use);return b}));text()}
+['th','only'].forEach(i=>$(i).onchange=draw);['use','sty','more'].forEach(i=>$(i).oninput=text);$('cp').onclick=e=>copy($('out').value,e.target);
+const shrink=async f=>{const m=await createImageBitmap(f),k=Math.min(1,384/Math.max(m.width,m.height)),c=el('canvas');c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);return c.toDataURL()};
+$('up').onchange=async e=>{const id=slot;try{for(const f of e.target.files){const u=await shrink(f);(lib[id]??={list:[],use:0}).list.push(u)}}catch(x){$('im').textContent='有檔案無法讀取'}e.target.value='';save();draw()};
+$('del').onclick=()=>{const x=lib[slot];if(!x)return;x.list.splice(x.use,1);x.use=0;if(!x.list.length&&window.IMAGES)delete IMAGES[slot];save();draw()};
+$('iexp').onclick=()=>{const o={...window.IMAGES};for(const[k,v]of Object.entries(lib))v.list.length?o[k]=v.list[v.use]:delete o[k];down('images.js','window.IMAGES='+JSON.stringify(o));$('im').textContent='請覆蓋 data/images.js'};
+$('bak').onclick=()=>down('image-library.json',JSON.stringify(lib));
+$('res').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Object.values(d).every(v=>v.list.every(u=>String(u).startsWith('data:image/'))))throw 0;lib=d;save();draw()}catch(x){$('im').textContent='備份格式不符'}e.target.value=''};
+for(const x of Object.keys(THEMES).flatMap(slots)){const m=new Image();m.onload=()=>{found[x.id]=true;draw()};m.src=`../${x.dir}/${x.f}`}
+// 音效
+for(const[path,use,ok,pr]of[['audio/sfx/place.mp3','放置棋子',1,'short cheerful pop, under 0.3 seconds'],['audio/sfx/mark.mp3','打叉／清除',1,'very soft click, under 0.2 seconds'],['audio/sfx/win.mp3','過關',1,'happy victory jingle, 2 seconds'],['audio/sfx/error.mp3','放錯衝突（遊戲尚未支援）',0,'gentle low buzz, 0.3 seconds'],['audio/bgm/theme.mp3','背景音樂（遊戲尚未支援）',0,'light seamless looping puzzle game music, no vocals']]){const s=el('span','缺檔'),a=new Audio('../'+path);a.onloadedmetadata=()=>s.textContent='已有';
+$('snd').appendChild(row([use,path,s,btn('試聽',()=>a.play().catch(()=>s.textContent='缺檔')),btn('複製檔名',b=>copy(path.split('/').pop(),b)),btn('複製 Prompt',b=>copy(pr,b))]))}
+pinfo();draw();
+try{const q=indexedDB.open('img-lib',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{db=q.result;const g=db.transaction('s').objectStore('s').get('lib');g.onsuccess=()=>{lib=g.result||lib;draw()}}}catch(e){}
+</script></body></html>
