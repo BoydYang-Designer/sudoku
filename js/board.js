@@ -10,7 +10,8 @@ m.onerror=()=>{missing.add(list.shift());if(list.length)m.src=list[0];else m.rep
 // 沒相連的一側畫街邊和燈泡，中間不畫線，所以並排的街會變成一整片。街面半透明，才看得出區域顏色
 const CROWD=[[[34,36],[64,58]],[[62,34],[36,62]],[[50,30],[32,60],[68,64]],[[30,46],[66,40]]],SHIRTS=['#e4572e','#2e86de','#f3a712','#8e44ad','#16a085','#d6336c'];
 // 街道和人潮分成兩張圖，組合少、可重複使用，換圖才快
-function streetImage(to,big){const m=11,q=12,on=x=>to.includes(x),fill=[],edge=[];
+// color 有值時用在街道圖上面：不畫路面，改成街道以外補滿區域顏色
+function streetImage(to,big,color){const m=11,q=12,on=x=>to.includes(x),fill=[],edge=[];
 // 從右上角開始順時針走四個角。turn 把右上角的座標轉到該角
 const turn=[(x,y)=>[x,y],(x,y)=>[100-y,x],(x,y)=>[100-x,100-y],(x,y)=>[y,100-x]];
 ['ne','es','sw','nw'].forEach((corner,i)=>{const P=(x,y)=>turn[i](x,y).join(' '),a=on('nesw'[i]),b=on('nesw'[(i+1)%4]),z=100-m;
@@ -18,19 +19,24 @@ if(a&&b&&big.includes(i))fill.push(P(100,0));else if(a&&b){const d=`Q${P(z,m)} $
 else if(a)fill.push(P(z,0));else if(b)fill.push(P(100,m));else{const d=`Q${P(z,m)} ${P(z,m+q)}`;fill.push(P(z-q,m)+d);edge.push(`M${P(z-q,m)}${d}`)}
 if(!a){const left=on('nesw'[(i+3)%4]);edge.push(`M${P(left?0:m+q,m)}L${P(b?100:z-q,m)}`)}});
 const line=edge.join('');
-return svgUrl(`<path d="M${fill.join('L')}Z" fill="#33284a" opacity=".36"/><path d="${line}" fill="none" stroke="#5b3a22" stroke-width="5"/><path d="${line}" fill="none" stroke="#ffe27a" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 13"/>`)}
+const shape=`M${fill.join('L')}Z`;
+return svgUrl(`${color?`<path d="M0 0H100V100H0Z${shape}" fill="${color}" fill-rule="evenodd"/><path d="${shape}" fill="${color}" opacity=".34"/>`:`<path d="${shape}" fill="#33284a" opacity=".36"/>`}<path d="${line}" fill="none" stroke="#5b3a22" stroke-width="5"/><path d="${line}" fill="none" stroke="#ffe27a" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 13"/>`)}
 // k 是人潮的樣子（0～5），more 表示在大街上，多一個人
 const crowdImage=(k,more)=>svgUrl([...CROWD[k%4],...(more?[[84,82]]:[])].map(([x,y],i)=>`<path d="M${x-9} ${y+17}q0-13 9-13t9 13z" fill="${SHIRTS[(k+i*2)%6]}"/><circle cx="${x}" cy="${y}" r="6.500" fill="#ffd9b3"/><path d="M${x-7} ${y}a7 7 0 0 1 14 0q-7-4-14 0z" fill="#3a2418"/>`).join(''));
-// 街道的種類：big 四個角都是街（大路中間）、mid 有角落是街（中路）、其餘看接了幾邊
-const crowdKind=(to,big)=>big.length===4?'big':big?'mid':['single','end',to==='ns'||to==='ew'?'small':'corner','cross','cross'][to.length];
-// 補好的人潮圖：{種類: [網址]}。載入成功才放進來，再請盤面重畫
-const crowdArt={};let crowdTimer;
-function loadCrowds(){for(const[k,c]of Object.entries(CROWDS))c.list.forEach((_,i)=>{const m=new Image(),url=pic(`market/crowd-${k}-${i+1}`);m.onload=()=>{(crowdArt[k]??=[])[i]=url;clearTimeout(crowdTimer);crowdTimer=setTimeout(()=>{for(const e of document.querySelectorAll('.board'))e.redraw?.()},60)};m.src=url;streetsReady.push(m)})}
-// 這一格要用的人潮圖，沒補圖回傳 null
-function crowdPic(kind,k){for(const x of[kind,...(CROWDS[kind].like||[])]){const l=crowdArt[x]?.filter(Boolean);if(l?.length)return l[k%l.length]}return null}
+// 格子 (r,c) 的街道往哪些方向相連、哪幾個角落合併成大街。on(r,c) 回答那一格是不是街
+const joins=(on,r,c)=>{const near=(a,d)=>on(r+a,c+d);return[[['n',-1,0],['e',0,1],['s',1,0],['w',0,-1]].filter(x=>near(x[1],x[2])).map(x=>x[0]).join(''),
+[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,d],i)=>near(a,0)&&near(0,d)&&near(a,d)?i:'').join('')]};
+// 街道圖（含路面和人）：每格露出大圖裡對應的一塊，相鄰的格子自然接續。上面再蓋一層，街道以外補回區域顏色，街道上淡淡染色
+function paintRoad(b,to,big,color,r,c,url){const at=i=>i%ROAD_CELLS/(ROAD_CELLS-1)*100+'%';
+b.style.backgroundImage=cached('cover'+to+big+color,()=>streetImage(to,big,color))+`,url("${url}")`;b.style.backgroundSize=`100% 100%,${ROAD_CELLS*100}% ${ROAD_CELLS*100}%`;b.style.backgroundPosition=`center,${at(c)} ${at(r)}`}
+// 選這一章的街道圖，沒有就找最接近的一章；都沒有時 roadUrl 是空的，街道和小人由程式畫
+let roadUrl='',roadWant=-1;
+function loadRoad(ch){if(ch<0||ch===roadWant)return;roadWant=ch;const todo=ROADS.map((_,i)=>i).sort((a,b)=>Math.abs(a-ch)-Math.abs(b-ch)||a-b).map(i=>pic(`market/road-${i+1}`,'jpg'));
+const use=url=>{if(roadWant!==ch||roadUrl===url)return;roadUrl=url;for(const e of document.querySelectorAll('.board'))e.redraw?.()};
+(function next(){const url=todo.shift();if(!url)return use('');if(missing.has(url))return next();const m=new Image();m.onload=()=>use(url);m.onerror=()=>{missing.add(url);next()};m.src=url;loadRoad.keep=m})()}
 const cached=(key,make)=>markCache[key]??=make();
 // 進夜市前先把所有組合載入，玩的時候才不用臨時產生
-let streetsReady=null;function warmStreets(){if(streetsReady)return;streetsReady=[];loadCrowds();const todo=[];
+let streetsReady=null;function warmStreets(){if(streetsReady)return;streetsReady=[];const todo=[];
 for(let m=0;m<16;m++){const to=[...'nesw'].filter((_,i)=>m>>i&1).join(''),can=[0,1,2,3].filter(i=>m>>i&1&&m>>(i+1)%4&1);
 for(let b=0;b<1<<can.length;b++){const big=can.filter((_,i)=>b>>i&1).join('');todo.push(()=>cached('street'+to+big,()=>streetImage(to,big)))}}
 for(let k=0;k<6;k++)for(const more of[false,true])todo.push(()=>cached('crowd'+k+more,()=>crowdImage(k,more)));
@@ -67,14 +73,13 @@ const cells=reg.flatMap((row,r)=>row.map((g,c)=>{const b=document.createElement(
 b.onclick=e=>{if(e.detail===0)cycle(r,c,e.timeStamp)};/* 僅鍵盤 */el.appendChild(b);return b}));
 // 叉要畫成什麼：[種類, 圖案, 參數]
 function markArt(r,c,flow){const kind=stalls[0][8];if(flow){const f=flow[r*n+c];return['step',f.join(),f]}if(kind==='grass')return['grass',(r*2+c)%3];
-if(kind==='street'){const on=(a,d)=>state[r+a]?.[c+d]===1,to=[['n',-1,0],['e',0,1],['s',1,0],['w',0,-1]].filter(x=>on(x[1],x[2])).map(x=>x[0]).join('');
-const big=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,d],i)=>on(a,0)&&on(0,d)&&on(a,d)?i:'').join(''),k=(r*3+c*2+(r*c>>1))%6;const kind=crowdKind(to,big),art=crowdPic(kind,k);return['street',[to,big,k,art?kind+art.slice(-40):''].join(),[to,big,k,art,CROWDS[kind].size]]}return['x','']}
-function drawArt(b,g,v,art){b.textContent='';b.style.backgroundImage=b.style.backgroundSize='';delete b.dataset.step;delete b.dataset.street;
+if(kind==='street'){const[to,big]=joins((a,d)=>state[a]?.[d]===1,r,c),k=(r*3+c*2+(r*c>>1))%6;return['street',[to,big,k,roadUrl.slice(-40)].join(),[to,big,k]]}return['x','']}
+function drawArt(b,g,v,art){b.textContent='';b.style.backgroundImage=b.style.backgroundSize=b.style.backgroundPosition='';delete b.dataset.step;delete b.dataset.street;
 if(v===2)return put(b,stalls[g][3],stalls[g][4]||stalls[g][1],'');if(v!==1)return;const[kind,k,f]=art;
 if(kind==='x'){const m=document.createElement('span'),who=stalls[g][7];m.className=who?'who':'x';put(m,stalls[g][5],who||'✕','');return b.appendChild(m)}
 if(kind==='step')b.dataset.step=f[0];if(kind==='street')b.dataset.street=f[0]+'/'+f[1];
-if(kind==='street'&&f[3])b.style.backgroundSize=`${f[4]}% ${f[4]}%,100% 100%`;
-b.style.backgroundImage=kind==='street'?(f[3]?`url("${f[3]}")`:cached('crowd'+f[2]+f[1].includes(1),()=>crowdImage(f[2],f[1].includes(1))))+','+cached('street'+f[0]+f[1],()=>streetImage(f[0],f[1])):cached(kind+k,()=>kind==='step'?stepImage(f):grassImage(k))}
+if(kind==='street'&&roadUrl)return paintRoad(b,f[0],f[1],stalls[g][2],+b.dataset.r,+b.dataset.c,roadUrl);
+b.style.backgroundImage=kind==='street'?cached('crowd'+f[2]+f[1].includes(1),()=>crowdImage(f[2],f[1].includes(1)))+','+cached('street'+f[0]+f[1],()=>streetImage(f[0],f[1])):cached(kind+k,()=>kind==='step'?stepImage(f):grassImage(k))}
 function draw(hint){shown=hint||null;const zone=new Set((hint?.zone||[]).map(([r,c])=>r*n+c)),tag={},s=[];
 if(!hint?.peek)for(const k of ['focus','kill','place','fix'])for(const[r,c]of hint?.[k]||[])tag[r*n+c]=(tag[r*n+c]||'')+' h-'+k;
 const flow=stalls[0][8]==='steps'?stepFlow(state):null;state.forEach((row,r)=>row.forEach((v,c)=>v===2&&s.push([r,c])));if(fresh)beat^=1;

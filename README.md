@@ -68,10 +68,12 @@ N×N 盤面分成 N 個顏色區域。每橫排、每直排、每區各放一個
 
 ## 圖片
 - 路徑：`images/market/`、`images/police/`、`images/garden/`、`images/mine/`，PNG。確切檔名見各資料夾清單或工具的缺圖總表
-- 共 61 張。夜市 36 張：攤位（老闆＋攤車）9、街道人潮 15、背景 4、封面與彈窗 7、桌面圖示 1，完整檔名與尺寸見 `images/market/檔名清單.txt`。其他主題 25 張：警察 8、植物 9、挖金礦 8，都是 384×384 PNG
-- 夜市的街面、路邊和燈泡由程式畫，相鄰才接得起來；人潮是疊在上面的透明圖，不用旋轉。種類由 `js/board.js` 的 `crowdKind()` 判斷：小路、轉角、路口、街尾、單獨一格、中路（兩格寬）、大路（大街中間）。缺的種類先借用 `CROWDS` 裡 `like` 的圖，都沒有才用程式畫的小人
+- 共 50 張。夜市 25 張：攤位（老闆＋攤車）9、街道 4、背景 4、封面與彈窗 7、桌面圖示 1，完整檔名與尺寸見 `images/market/檔名清單.txt`。其他主題 25 張：警察 8、植物 9、挖金礦 8，都是 384×384 PNG
+- 夜市統一用空拍機斜往下看的角度。攤位約 60 度，看得到老闆的臉（`tools/gallery.js` 的 `DRONE`）；街道幾乎正上方，只看到頭頂
+- 夜市街道 `road-1.jpg`～`road-4.jpg` 每章一張，1024×1024，含路面和人，四邊可循環接續，一張涵蓋 4×4 格（`ROAD_CELLS`）。每格依位置露出大圖的一塊（`js/board.js` 的 `paintRoad()`），所以直線、轉角、路口、大街都接得起來。上面蓋一層 SVG，補回街道外的區域顏色、染色並畫路邊燈泡。缺的那章借用最接近的一章，都沒有才用程式畫的街道和小人
+- 街道圖加入工具時，`seamless()` 會沿著路面切開重疊處，讓四邊接得起來；「人的大小」可調整一格約幾人
 - 背景 `bg-1.jpg`～`bg-4.jpg` 每章一張，1080×1920，遊戲會自動壓暗。有背景時收起上下的燈籠與攤棚
-- 夜市的圖片規格與 Prompt 內容在 `data/themes.js` 的 `STALLS`、`CROWDS`、`BACKDROPS`、`marketSlots()`；其他主題由 `imageSlots()` 產生。Prompt 的共同句型在 `tools/gallery.js` 的 `ASK`
+- 夜市的圖片規格與 Prompt 內容在 `data/themes.js` 的 `STALLS`、`ROADS`、`BACKDROPS`、`marketSlots()`；其他主題由 `imageSlots()` 產生。Prompt 的共同句型在 `tools/gallery.js` 的 `ASK`
 - 補圖：開 `tools/prompt.html`，複製 Prompt 去畫圖，加入圖片（自動去背、裁切、縮到規定尺寸），看實際大小預覽，再存進遊戲資料夾（Edge、Chrome 可直接存，其他瀏覽器用下載）。補一張生效一張，不必匯出 `images.js`
 - `images/album/`、`images/icons/`、`images/ui/` 目前不使用
 - 優先順序：`data/images.js` → 資料夾的圖 → emoji / ✕
