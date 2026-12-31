@@ -30,4 +30,4 @@ window.onbeforeunload=()=>dirty?true:undefined;
 for(const[path,use,ok,pr]of[['audio/sfx/place.mp3','放置棋子',1,'short cheerful pop, under 0.3 seconds'],['audio/sfx/mark.mp3','打叉／清除',1,'very soft click, under 0.2 seconds'],['audio/sfx/win.mp3','過關',1,'happy victory jingle, 2 seconds'],['audio/sfx/error.mp3','放錯衝突',1,'gentle low buzz, 0.3 seconds'],['audio/bgm/theme.mp3','背景音樂',1,'light seamless looping puzzle game music, no vocals']]){const s=el('span','缺檔'),a=new Audio('../'+path);a.onloadedmetadata=()=>s.textContent='已有';
 $('snd').appendChild(row([use,path,s,btn('試聽',()=>a.play().catch(()=>s.textContent='缺檔')),btn('複製檔名',b=>copy(path.split('/').pop(),b)),btn('複製 Prompt',b=>copy(pr,b))]))}
 pinfo();
-</script><script src="gallery.js"></script></body></html>
+</script><script src="../js/board.js"></script><script src="gallery.js"></script></body></html>

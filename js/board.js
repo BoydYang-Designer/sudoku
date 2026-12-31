@@ -2,7 +2,10 @@
 const missing=new Set;
 // 符號可以是文字，也可以是 data: 開頭的內建小圖
 function glyph(t){if(!/^data:/.test(t))return t;const m=new Image();m.alt='';m.draggable=false;m.src=t;m.style.cssText='width:86%;height:86%;object-fit:contain;pointer-events:none';return m}
-function put(b,src,text,alt){b.textContent='';if(!src||missing.has(src)){b.append(glyph(text));return}const m=new Image();m.alt=alt;m.draggable=false;m.style.cssText='width:100%;height:100%;object-fit:contain;pointer-events:none';m.onerror=()=>{missing.add(src);m.replaceWith(glyph(text))};m.src=src;b.appendChild(m)}
+// src 可以是一個網址，或依優先順序排好的幾個；都沒有就用文字符號
+function put(b,src,text,alt){b.textContent='';const list=[].concat(src).filter(x=>x&&!missing.has(x));if(!list.length){b.append(glyph(text));return}
+const m=new Image();m.alt=alt;m.draggable=false;m.style.cssText='width:100%;height:100%;object-fit:contain;pointer-events:none';
+m.onerror=()=>{missing.add(list.shift());if(list.length)m.src=list[0];else m.replaceWith(glyph(text))};m.src=list[0];b.appendChild(m)}
 // 夜市街：to 是相連的方向（n 上 e 右 s 下 w 左，照這個順序）；big 是整個角落都是街的方向（斜對面和兩旁都有），用來合併成大街
 // 沒相連的一側畫街邊和燈泡，中間不畫線，所以並排的街會變成一整片。街面半透明，才看得出區域顏色
 const CROWD=[[[34,36],[64,58]],[[62,34],[36,62]],[[50,30],[32,60],[68,64]],[[30,46],[66,40]]],SHIRTS=['#e4572e','#2e86de','#f3a712','#8e44ad','#16a085','#d6336c'];
@@ -18,9 +21,16 @@ const line=edge.join('');
 return svgUrl(`<path d="M${fill.join('L')}Z" fill="#33284a" opacity=".36"/><path d="${line}" fill="none" stroke="#5b3a22" stroke-width="5"/><path d="${line}" fill="none" stroke="#ffe27a" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 13"/>`)}
 // k 是人潮的樣子（0～5），more 表示在大街上，多一個人
 const crowdImage=(k,more)=>svgUrl([...CROWD[k%4],...(more?[[84,82]]:[])].map(([x,y],i)=>`<path d="M${x-9} ${y+17}q0-13 9-13t9 13z" fill="${SHIRTS[(k+i*2)%6]}"/><circle cx="${x}" cy="${y}" r="6.500" fill="#ffd9b3"/><path d="M${x-7} ${y}a7 7 0 0 1 14 0q-7-4-14 0z" fill="#3a2418"/>`).join(''));
+// 街道的種類：big 四個角都是街（大路中間）、mid 有角落是街（中路）、其餘看接了幾邊
+const crowdKind=(to,big)=>big.length===4?'big':big?'mid':['single','end',to==='ns'||to==='ew'?'small':'corner','cross','cross'][to.length];
+// 補好的人潮圖：{種類: [網址]}。載入成功才放進來，再請盤面重畫
+const crowdArt={};let crowdTimer;
+function loadCrowds(){for(const[k,c]of Object.entries(CROWDS))c.list.forEach((_,i)=>{const m=new Image(),url=pic(`market/crowd-${k}-${i+1}`);m.onload=()=>{(crowdArt[k]??=[])[i]=url;clearTimeout(crowdTimer);crowdTimer=setTimeout(()=>{for(const e of document.querySelectorAll('.board'))e.redraw?.()},60)};m.src=url;streetsReady.push(m)})}
+// 這一格要用的人潮圖，沒補圖回傳 null
+function crowdPic(kind,k){for(const x of[kind,...(CROWDS[kind].like||[])]){const l=crowdArt[x]?.filter(Boolean);if(l?.length)return l[k%l.length]}return null}
 const cached=(key,make)=>markCache[key]??=make();
 // 進夜市前先把所有組合載入，玩的時候才不用臨時產生
-let streetsReady=null;function warmStreets(){if(streetsReady)return;streetsReady=[];const todo=[];
+let streetsReady=null;function warmStreets(){if(streetsReady)return;streetsReady=[];loadCrowds();const todo=[];
 for(let m=0;m<16;m++){const to=[...'nesw'].filter((_,i)=>m>>i&1).join(''),can=[0,1,2,3].filter(i=>m>>i&1&&m>>(i+1)%4&1);
 for(let b=0;b<1<<can.length;b++){const big=can.filter((_,i)=>b>>i&1).join('');todo.push(()=>cached('street'+to+big,()=>streetImage(to,big)))}}
 for(let k=0;k<6;k++)for(const more of[false,true])todo.push(()=>cached('crowd'+k+more,()=>crowdImage(k,more)));
@@ -58,12 +68,13 @@ b.onclick=e=>{if(e.detail===0)cycle(r,c,e.timeStamp)};/* 僅鍵盤 */el.appendCh
 // 叉要畫成什麼：[種類, 圖案, 參數]
 function markArt(r,c,flow){const kind=stalls[0][8];if(flow){const f=flow[r*n+c];return['step',f.join(),f]}if(kind==='grass')return['grass',(r*2+c)%3];
 if(kind==='street'){const on=(a,d)=>state[r+a]?.[c+d]===1,to=[['n',-1,0],['e',0,1],['s',1,0],['w',0,-1]].filter(x=>on(x[1],x[2])).map(x=>x[0]).join('');
-const big=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,d],i)=>on(a,0)&&on(0,d)&&on(a,d)?i:'').join(''),k=(r*3+c*2+(r*c>>1))%6;return['street',[to,big,k].join(),[to,big,k]]}return['x','']}
-function drawArt(b,g,v,art){b.textContent='';b.style.backgroundImage='';delete b.dataset.step;delete b.dataset.street;
+const big=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,d],i)=>on(a,0)&&on(0,d)&&on(a,d)?i:'').join(''),k=(r*3+c*2+(r*c>>1))%6;const kind=crowdKind(to,big),art=crowdPic(kind,k);return['street',[to,big,k,art?kind+art.slice(-40):''].join(),[to,big,k,art,CROWDS[kind].size]]}return['x','']}
+function drawArt(b,g,v,art){b.textContent='';b.style.backgroundImage=b.style.backgroundSize='';delete b.dataset.step;delete b.dataset.street;
 if(v===2)return put(b,stalls[g][3],stalls[g][4]||stalls[g][1],'');if(v!==1)return;const[kind,k,f]=art;
 if(kind==='x'){const m=document.createElement('span'),who=stalls[g][7];m.className=who?'who':'x';put(m,stalls[g][5],who||'✕','');return b.appendChild(m)}
 if(kind==='step')b.dataset.step=f[0];if(kind==='street')b.dataset.street=f[0]+'/'+f[1];
-b.style.backgroundImage=kind==='street'?cached('crowd'+f[2]+f[1].includes(1),()=>crowdImage(f[2],f[1].includes(1)))+','+cached('street'+f[0]+f[1],()=>streetImage(f[0],f[1])):cached(kind+k,()=>kind==='step'?stepImage(f):grassImage(k))}
+if(kind==='street'&&f[3])b.style.backgroundSize=`${f[4]}% ${f[4]}%,100% 100%`;
+b.style.backgroundImage=kind==='street'?(f[3]?`url("${f[3]}")`:cached('crowd'+f[2]+f[1].includes(1),()=>crowdImage(f[2],f[1].includes(1))))+','+cached('street'+f[0]+f[1],()=>streetImage(f[0],f[1])):cached(kind+k,()=>kind==='step'?stepImage(f):grassImage(k))}
 function draw(hint){shown=hint||null;const zone=new Set((hint?.zone||[]).map(([r,c])=>r*n+c)),tag={},s=[];
 if(!hint?.peek)for(const k of ['focus','kill','place','fix'])for(const[r,c]of hint?.[k]||[])tag[r*n+c]=(tag[r*n+c]||'')+' h-'+k;
 const flow=stalls[0][8]==='steps'?stepFlow(state):null;state.forEach((row,r)=>row.forEach((v,c)=>v===2&&s.push([r,c])));if(fresh)beat^=1;
@@ -108,6 +119,6 @@ if(!drag){if(p[0]===press[0]&&p[1]===press[1])continue;drag=true;lastTap={};reme
 const end=()=>{press=null;drag=false};
 window.onpointerup=e=>{if(!press||e.pointerId!==finger)return;const p=press,tapped=!drag;end();if(tapped)cycle(...p,e.timeStamp)};
 window.onpointercancel=e=>{if(e.pointerId===finger)end()};
-draw();return{state,draw,hint:()=>shown,dump:()=>state.flat().map((v,i)=>v===1&&auto.has(i)?3:v).join(''),
+draw();el.redraw=()=>draw(shown);return{state,draw,hint:()=>shown,dump:()=>state.flat().map((v,i)=>v===1&&auto.has(i)?3:v).join(''),
 undo(){if(locked)return;lastTap={};const h=history.pop();if(h){h[0].forEach((row,r)=>row.forEach((v,c)=>state[r][c]=v));auto.clear();h[1].forEach(i=>auto.add(i));draw()}},
 lock(){locked=true},reset(){locked=false;history.length=0;auto.clear();state.forEach(r=>r.fill(0));draw()}}}

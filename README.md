@@ -68,15 +68,17 @@ N×N 盤面分成 N 個顏色區域。每橫排、每直排、每區各放一個
 
 ## 圖片
 - 路徑：`images/market/`、`images/police/`、`images/garden/`、`images/mine/`，PNG。確切檔名見各資料夾清單或工具的缺圖總表
-- 共 34 張：棋子 26 張（警察主題每章一種壞蛋、挖金礦每章一種礦物，夜市與植物每個項目一張）、章節人物與工具 8 張（警察 4、挖礦工具 4）。棋子優先，叉都由程式畫，不用補圖
-- 清單由 `data/themes.js` 的 `imageSlots()` 產生，加主題或章節後，兩個工具頁會自動出現
-- 補圖：開 `tools/prompt.html`，複製 Prompt 去畫圖，加入圖片（自動去白底、縮到 384px），下載 PNG 放進指定資料夾。補一張生效一張，不必匯出 `images.js`
+- 共 61 張。夜市 36 張：攤位（老闆＋攤車）9、街道人潮 15、背景 4、封面與彈窗 7、桌面圖示 1，完整檔名與尺寸見 `images/market/檔名清單.txt`。其他主題 25 張：警察 8、植物 9、挖金礦 8，都是 384×384 PNG
+- 夜市的街面、路邊和燈泡由程式畫，相鄰才接得起來；人潮是疊在上面的透明圖，不用旋轉。種類由 `js/board.js` 的 `crowdKind()` 判斷：小路、轉角、路口、街尾、單獨一格、中路（兩格寬）、大路（大街中間）。缺的種類先借用 `CROWDS` 裡 `like` 的圖，都沒有才用程式畫的小人
+- 背景 `bg-1.jpg`～`bg-4.jpg` 每章一張，1080×1920，遊戲會自動壓暗。有背景時收起上下的燈籠與攤棚
+- 夜市的圖片規格與 Prompt 內容在 `data/themes.js` 的 `STALLS`、`CROWDS`、`BACKDROPS`、`marketSlots()`；其他主題由 `imageSlots()` 產生。Prompt 的共同句型在 `tools/gallery.js` 的 `ASK`
+- 補圖：開 `tools/prompt.html`，複製 Prompt 去畫圖，加入圖片（自動去背、裁切、縮到規定尺寸），看實際大小預覽，再存進遊戲資料夾（Edge、Chrome 可直接存，其他瀏覽器用下載）。補一張生效一張，不必匯出 `images.js`
 - `images/album/`、`images/icons/`、`images/ui/` 目前不使用
-- 優先順序：`data/images.js` → 資料夾 PNG → emoji / ✕
+- 優先順序：`data/images.js` → 資料夾的圖 → emoji / ✕
 - 表情符號請選 2019 年以前的，較新的在 Windows 10 會變成方框
 - 缺圖時主控台出現 `ERR_FILE_NOT_FOUND` 屬正常
 - 圖庫工具的候選圖存在瀏覽器 IndexedDB，請定期備份
-- 建議透明背景、正方形
+- 夜市的 Prompt 要求洋紅色底（#FF00FF），去背比白底乾淨；畫裡請避開洋紅和桃紅色
 
 ## 解題技巧
 T1 放置後排除；T2 區域唯一格；T3 橫直排唯一格；T4～T6 單區鎖定與共同禁區；T7～T9 多區組合；T10～T11 假設推理（不採用）。

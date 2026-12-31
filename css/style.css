@@ -115,7 +115,7 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 .cell.t{border-top:3px solid #24140c}.cell.l{border-left:3px solid #24140c}
 .cell.mark{color:#3a1d0caa;font-size:calc(var(--board) / var(--n,6) * .45)}
 /* 道路畫到格線底下，相鄰的路才接得起來；區域粗框線仍在最上面 */
-.cell.drawn{background-origin:border-box;background-size:100% 100%;background-repeat:no-repeat}
+.cell.drawn{background-origin:border-box;background-position:center;background-size:100% 100%;background-repeat:no-repeat}
 /* 代替叉的角色：小而淡，不搶過要找的東西 */
 .cell .who{display:grid;place-items:center;width:60%;height:60%;font-size:calc(var(--board) / var(--n,6) * .4);color:#222;opacity:.5;filter:grayscale(1);pointer-events:none}
 .cell .x{display:contents}
@@ -282,3 +282,9 @@ html.playing body{position:fixed;inset:0;width:100%;-webkit-user-select:none;use
 /* 遊玩時減少重畫：背景不用 fixed（iPhone 會整頁重畫） */
 html.playing body{background-attachment:scroll}
 html.playing .board{contain:layout paint}
+
+/* 主題背景圖（目前只有夜市）：自成一層鋪滿畫面，壓暗才看得清楚文字。有圖時收起上下的裝飾 */
+#scene{display:none;position:fixed;inset:0;z-index:-2;background-size:cover;background-position:center;pointer-events:none}
+body.scene #scene{display:block}
+body.scene::before,body.scene::after{display:none}
+body.scene :is(#chapter,.status,.msg,#s-practice>p){text-shadow:0 1px 2px #000,0 0 6px #000}
