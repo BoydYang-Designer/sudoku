@@ -18,7 +18,7 @@ const lessonSay=t=>$('lesson-msg').textContent=lessonTip=words(t,theme.chapters[
 // T1 只是排除，要配合 T2 才能放棋子
 const capOf=x=>Math.max(+x.tech[1],2);
 function startLesson(i,j,draft){flush();lesson=i;const x=LESSONS[i],m=draft?draft.m:Math.random()*8|0,look=draft?draft.look:1+(Math.random()*9999|0),rows=turnBoard(x.boards[j],m),regions=rows.map(r=>[...r].map(Number)),n=rows.length,key=rows.join('');
-quiz={j,m,look,key,regions,solution:solveWith(regions,capOf(x))};lessonLook=dress(look,n,theme.chapters[0]);lessonDone=false;
+quiz={j,m,look,key,regions,solution:solveWith(regions,capOf(x))};lessonLook=dress(look,n,theme.chapters[0],regions);lessonDone=false;
 let cells=draft?.key===key&&draft.cells.length===n*n?[...draft.cells].map((v,k)=>v==='2'&&quiz.solution[k/n|0]!==k%n?'0':v).join(''):'';
 recent[x.tech]=[...(recent[x.tech]||[]),j].slice(-5);coach=!solvedCount(x.tech);
 $('lesson-title').textContent=`${x.tech} ${x.title}`;$('lesson-idea').textContent=words(x.idea,theme.chapters[0]);lessonButtons();

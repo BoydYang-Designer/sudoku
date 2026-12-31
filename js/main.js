@@ -75,14 +75,19 @@ const clock={base:0,since:0,go(){this.since||=Date.now()},stop(){this.base=this.
 // 每關固定的區域顏色順序，重玩時不會變
 function areaOrder(k,len){let x=k*7919+17;const a=[...Array(len).keys()];for(let i=len-1;i>0;i--){x=(x*1103515245+12345)%2147483648;const j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 // 盤面 n 區各自的 [名稱, 圖示, 顏色, 棋子圖片, 棋子圖示, 打叉圖片, 區域稱呼, 代替叉的圖示, 叉畫成什麼]
-function dress(k,n,c){const swap=theme.swap,file=swap?c.tfile:c.file||theme.file,piece=swap?c.icon:c.piece||theme.piece;
-return areaOrder(k,theme.items.length).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap&&!theme.draw?c.piece:'',theme.draw]})}
+// 夜市的區域之間沒有粗框線，只靠顏色分辨，所以不讓容易看混的顏色相鄰。數字是 items 的順序：前 5 組一般人就容易看混，後 3 組是色弱時容易看混
+const NEAR={'1-5':9,'2-6':9,'3-7':9,'0-2':9,'5-7':9,'4-5':1,'0-6':1,'1-8':1};
+function calmOrder(k,len,regions){const touch=new Set;regions.forEach((r,y)=>r.forEach((g,x)=>{for(const h of[r[x+1],regions[y+1]?.[x]])if(h!==undefined&&h!==g)touch.add(Math.min(g,h)+'-'+Math.max(g,h))}));
+const pairs=[...touch].map(t=>t.split('-'));let best,low=Infinity;
+for(let i=0;i<400&&low;i++){const o=areaOrder(k+i*997,len),bad=pairs.reduce((s,[a,b])=>s+(NEAR[Math.min(o[a],o[b])+'-'+Math.max(o[a],o[b])]||0),0);if(bad<low){low=bad;best=o}}return best}
+function dress(k,n,c,regions){const swap=theme.swap,file=swap?c.tfile:c.file||theme.file,piece=swap?c.icon:c.piece||theme.piece;
+return(theme.soft?calmOrder(k,theme.items.length,regions):areaOrder(k,theme.items.length)).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap&&!theme.draw?c.piece:'',theme.draw]})}
 const saveKey=()=>puzzle.regions.flat().join('');
 function saveGame(){if(!board||done||$('s-game').hidden)return;const S=Store.theme(theme.dir).saves,cells=board.dump();
 if(/[^0]/.test(cells)||run.lives<RULES.lives||run.hints<RULES.hints)S[level]={key:saveKey(),cells,sec:clock.sec(),...run};else delete S[level];Store.save()}
 const targetOf=p=>RULES.fast[p.size+p.level]||RULES.fastDefault;
 function play(k){const p=levelsOf(theme)[k-1];if(!p)return;show('game');level=k;backdrop(k);puzzle={regions:p.regions.map(r=>[...r].map(Number)),solution:p.solution};
-const c=chapterOf(theme,k),n=p.size;items=dress(k,n,c);
+const c=chapterOf(theme,k),n=p.size;items=dress(k,n,c,puzzle.regions);
 // 題目換過的話，舊的盤面不能沿用
 let s=Store.theme(theme.dir).saves[k];if(s&&(s.key!==saveKey()||s.cells.length!==n*n))s=null;
 // 舊紀錄裡放錯的棋子直接拿掉，不扣命

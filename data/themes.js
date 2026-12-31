@@ -3,7 +3,7 @@
 const C=['#ffa53d','#a98c78','#fff08a','#82bdff','#7fe3d0','#ffc6de','#9ad152','#b896ee','#f4716b'],CN='橘色 棕色 黃色 藍色 青色 粉紅色 綠色 紫色 紅色'.split(' ');
 const make=list=>list.split(' ').map((x,i)=>{const [n,e,f]=x.split(':');return[n,e,C[i],f,CN[i]+'區']});
 window.THEMES={
-market:{dir:'market',title:'夜市喬攤位',cover:'幫每個攤位喬到好位置',win:'開市啦！',draw:'street',note:'這格留給人走',say:{打過叉:'鋪過街道',叉錯:'鋪錯街道',打叉:'鋪街道',棋子:'攤位'},items:make('雞排:🍗:chicken 珍奶:🥤:bubbletea 蚵仔煎:🍳:omelet 剉冰:🍧:ice 撈金魚:🐟:goldfish 射氣球:🎈:balloon 烤玉米:🌽:corn 臭豆腐:🍢:tofu 糖葫蘆:🍡:tanghulu')},
+market:{dir:'market',title:'夜市喬攤位',cover:'幫每個攤位喬到好位置',win:'開市啦！',soft:true,draw:'street',note:'這格留給人走',say:{打過叉:'鋪過街道',叉錯:'鋪錯街道',打叉:'鋪街道',棋子:'攤位'},items:make('雞排:🍗:chicken 珍奶:🥤:bubbletea 蚵仔煎:🍳:omelet 剉冰:🍧:ice 撈金魚:🐟:goldfish 射氣球:🎈:balloon 烤玉米:🌽:corn 臭豆腐:🍢:tofu 糖葫蘆:🍡:tanghulu')},
 police:{dir:'police',file:'police',title:'警察抓小偷',cover:'跟著腳印，抓出躲起來的壞蛋',win:'小偷全落網！',piece:'👮',draw:'steps',note:'這格查過了',say:{打過叉:'標過腳印',叉錯:'標錯腳印',打叉:'標腳印'},swap:true,anyPiece:'壞蛋',items:make('銀行:🏦:bank 學校:🏫:school 醫院:🏥:hospital 超商:🏪:store 車站:🚉:station 博物館:🏛️:museum 旅館:🏨:hotel 工廠:🏭:factory 樂園:🎡:park')},
 garden:{dir:'garden',title:'種植植物',cover:'每塊田都種下一株',win:'大豐收！',draw:'grass',note:'這格不種',say:{打過叉:'鋪過小草',叉錯:'鋪錯小草',打叉:'鋪小草',棋子:'植物'},items:make('向日葵:🌻:sunflower 鬱金香:🌷:tulip 仙人掌:🌵:cactus 番茄:🍅:tomato 胡蘿蔔:🥕:carrot 草莓:🍓:strawberry 玉米:🌽:corn 香菇:🍄:mushroom 松樹:🌲:pine')},
 mine:{dir:'mine',file:'pickaxe',title:'挖金礦',cover:'換上更強的工具，挖出地底寶藏',win:'挖到寶藏了！',piece:'⛏️',verb:'挖',lost:'礦坑塌了！',swap:true,note:'這格找過了',anyMark:'放工具',anyPiece:'礦物',items:make('礦車:🛒:cart 油燈:💡:lamp 鐵軌:🚂:rail 木架:🚪:beam 水桶:🗑️:bucket 炸藥:💣:dynamite 石堆:🗿:rocks 洞口:🌑:tunnel 工寮:🏠:hut')}};
@@ -77,8 +77,15 @@ corn:['留小鬍子的大叔','a tanned man with a moustache holding a sauce bru
 tofu:['燙捲髮的阿姨','a middle-aged woman with short permed hair and an apron, a giant plate of golden fried tofu cubes with pickled cabbage, purple awning'],
 tanghulu:['圍紅圍巾的年輕人','a slim young man with a red scarf, a straw stand holding three giant shiny red candied fruit skewers, red awning with gold trim']};
 THEMES.market.art=true;
+// 單關專用的圖：整張路面地圖和一張人物，之後切成一格一格用。先試第 1 關。
+// 路線圖不能畫出攤位的位置，不然等於公布答案，所以每一格都有路，任何一格都放得下攤位。cells 是盤面格數，guide 是給 AI 對位置的路線參考圖
+const LEVEL_ART=[{level:1,cells:5,guide:'guide/level-1-map.png',
+map:'Main road, dark grey asphalt with a worn surface: it enters at the top edge in column 3, runs straight down through column 3 to row 4, turns right along row 4 to column 5, then turns down and leaves at the bottom edge in column 5. A side branch of the same asphalt goes left from the top of column 3 to column 1. Red brick lane on the right: a ring around columns 4 and 5, rows 1 to 3, joined to the main road at row 2 and at the lower right, with one exit through the right edge at row 2. Beige stone slab lane on the left: it starts at the asphalt in the top left corner, runs down column 1 to the bottom row, has one exit through the left edge at row 3, one dead-end branch at row 3 that turns up in column 2, runs along the bottom row until it meets the main road in column 5, and one short branch in column 2 goes up from the bottom row to row 4 and joins the main road there',
+people:"a grandmother with curly grey hair in a purple jacket|a boy with a yellow cap and a blue shirt|a woman with a ponytail in a red dress|a man in a white shirt holding a drink cup|a farmer with a bamboo hat in a green shirt|a girl with pigtails and an orange backpack|a man with black hair in a blue jacket|a woman with a white headscarf in a red blouse|a teenage boy in a green hoodie|a woman in a yellow raincoat with a shopping bag|a man with a white towel around his neck in an orange shirt|a small girl in a sky blue dress|a man in a red jacket holding a paper bag of snacks|a woman with a hair bun in a white blouse and a green skirt|a grandfather with grey hair in a blue vest|a woman with long black hair in a yellow jacket"}];
 const marketSlots=()=>{const t=THEMES.market,f=(id,n,use,note,en,w=384,h=w,ext='png',more={})=>({id:'market/'+id,f:id+'.'+ext,dir:'images/market',n,use,note,en,w,h,ext,bg:t.bg,kind:use,...more});
-return[...t.items.map((x,i)=>f(x[3],x[0]+'攤','piece',STALLS[x[3]][0],STALLS[x[3]][1],384,384,'png',{first:!i})),
+return[...LEVEL_ART.flatMap(x=>[f(`level-${x.level}-map`,`第 ${x.level} 關路面`,'map',`第 ${x.level} 關整張路面地圖，沒有人也沒有攤位，之後切成 ${x.cells}×${x.cells} 格`,x.map,1600,1600,'jpg',{first:true,cells:x.cells,guide:x.guide}),
+f(`level-${x.level}-people`,`第 ${x.level} 關人物`,'people',`第 ${x.level} 關街上的人，之後切成 16 個`,x.people,640,640,'png',{first:true})]),
+...t.items.map((x,i)=>f(x[3],x[0]+'攤','piece',STALLS[x[3]][0],STALLS[x[3]][1],384,384,'png',{first:!i})),
 ...ROADS.map((x,i)=>f(`road-${i+1}`,`道路 ${i+1}`,'road',`第 ${i+1} 章「${t.chapters[i].name}」：${x[0]}，沒有人`,x[1],1024,1024,'jpg',{first:!i})),
 ...PEOPLE.map((x,i)=>f(`people-${i+1}`,`人物 ${i+1}`,'people',`第 ${i+1} 章「${t.chapters[i].name}」：${x[0]}`,x[1],640,640,'png',{first:!i})),
 ...BACKDROPS.map((x,i)=>f(`bg-${i+1}`,`背景 ${i+1}`,'bg',`第 ${i+1} 章「${t.chapters[i].name}」：${x[0]}`,x[1],1080,1920,'jpg',{first:!i})),
@@ -87,7 +94,7 @@ f('cover','主題封面','scene','主題選單的大圖示和按鈕','a cheerful
 f('win','過關慶祝','scene','過關的彈窗：攤位老闆一起歡呼','exactly three people: three happy night market stall owners cheering with raised arms under a string of lights and confetti'),
 f('lose','收攤','scene','命用完的彈窗：下雨收攤','exactly one person: a sad stall owner closing a small stall under an umbrella in the rain, cute and gentle'),
 f('app-icon','手機桌面圖示','icon','加到手機主畫面時的圖示','one round smiling red lantern with a small food stall awning on top',512)]};
-// 遊戲會用到的圖片，維護工具的清單由這裡產生。use：piece 盤面棋子、target 章節開頭與過關畫面的角色或目標、mark 打叉（不補也很清楚）；夜市另有 road 道路、people 人物、bg 背景、scene 封面與彈窗、icon 桌面圖示。w、h 是成品尺寸
+// 遊戲會用到的圖片，維護工具的清單由這裡產生。use：piece 盤面棋子、target 章節開頭與過關畫面的角色或目標、mark 打叉（不補也很清楚）；夜市另有 map 單關路面地圖、road 道路、people 人物、bg 背景、scene 封面與彈窗、icon 桌面圖示。w、h 是成品尺寸
 const imageSlots=k=>{if(THEMES[k].art)return marketSlots();const t=THEMES[k],f=(id,n,use,note)=>({w:384,h:384,ext:'png',id:k+'/'+id,f:id+'.png',dir:'images/'+k,n,use,note,en:id==='mark'?t.markEn:t.en?.[id]||id,bg:t.bg||t.title});
 if(t.swap)return[...t.chapters.map((c,i)=>f(c.tfile,c.target,'piece',`第 ${i+1} 章要${t.verb||'抓'}的，放在盤面上`)),...t.chapters.map((c,i)=>f(c.file,c.name,'target',`第 ${i+1} 章的${t.draw?'主角，出現在開場與過關畫面':'工具，也是盤面上代替叉的小標記'}`))];
 return[...(t.file?t.chapters.map((c,i)=>f(c.file||t.file,c.name,'piece',`第 ${i+1} 章的棋子`)):t.items.map(x=>f(x[3],x[0],'piece','盤面上的棋子'))),...t.chapters.flatMap((c,i)=>c.tfile?[f(c.tfile,c.target,'target',`第 ${i+1} 章的目標`)]:[]),...t.draw?[]:[f('mark','打叉','mark','打叉記號，不補會顯示 ✕')]]};
