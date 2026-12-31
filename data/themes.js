@@ -52,6 +52,8 @@ const ROADS=[
 ['社區夜市的柏油路','dark grey asphalt with fine grain, a few damp patches with soft reflections and one round manhole cover'],
 ['觀光夜市的石板路','large square grey stone paving slabs with thin joints, slightly worn'],
 ['知名大夜市的紅磚石板路','decorative warm grey stone and muted red brick paving with a simple small repeating pattern']];
+// 哪幾格畫的是大人牽小孩（算 2 人），第幾張圖:[第幾格]。用新 Prompt 畫的都是一格 1 人，不用寫
+const PAIRS={1:[0],2:[9,10]};
 // 人物的 16 個人逐一寫出來，順序和 SHEET_DIRS 相同。人數寫得越清楚，AI 越不會多畫
 const PEOPLE=[
 ['鄉鎮居民：阿公阿嬤、爸媽和小孩','a grandmother with curly grey hair|a bald grandfather|a mother with a ponytail|a small boy with a cap|a farmer with a bamboo hat|a father with short black hair|a girl with pigtails|a woman with a headscarf|a teenage boy|a woman with a shopping bag|a man with a towel around his neck|a small girl in a yellow dress|a man holding a paper bag of snacks|a woman with a hair bun|an old man with a walking stick|a woman with long black hair'],

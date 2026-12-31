@@ -120,6 +120,13 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 .cell .who{display:grid;place-items:center;width:60%;height:60%;font-size:calc(var(--board) / var(--n,6) * .4);color:#222;opacity:.5;filter:grayscale(1);pointer-events:none}
 .cell .x{display:contents}
 .cell.mark .x img{width:60%!important;height:60%!important}
+/* 夜市：放上攤主的區域亮起來。只動透明度，手機才不會卡；負的邊距是為了和格子的底圖對齊 */
+.cell.lit::before{content:"";position:absolute;inset:-1px;pointer-events:none;background:var(--lit);background-size:100% 100%;box-shadow:inherit}
+.cell.lit.t::before{top:-3px}.cell.lit.l::before{left:-3px}
+.cell.lit.h-kill::before{background-image:repeating-linear-gradient(45deg,#1c2147aa 0 4px,#0000 4px 10px),var(--lit)}
+.cell.lit>*{position:relative}.cell.lit>.zone{position:absolute}
+.cell.lit.spark::before{animation:lamp .4s ease-out var(--far,0s) backwards}
+@keyframes lamp{from{opacity:0}}
 .cell.bad{box-shadow:inset 0 0 0 4px #c60000,inset 0 0 0 6px #fff}
 .cell.bad::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(45deg,#c6000055 0 5px,#0000 5px 11px)}
 /* 提示：依據、可打叉、可放、要改正（盤面與圖例共用） */
