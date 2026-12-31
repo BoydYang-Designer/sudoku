@@ -41,14 +41,23 @@ Object.assign(THEMES.mine.en,{shovel:'simple digging shovel with wooden handle',
 Object.assign(THEMES.police.en,{police:'friendly cartoon police patrol officer',detective:'friendly cartoon police detective in trench coat',swat:'friendly cartoon special forces police officer with helmet',chief:'friendly cartoon police chief with medals',thief:'cute cartoon petty thief head with beanie and eye mask',hooligan:'cute cartoon street hooligan head with pink mohawk and sunglasses',ringleader:'cute cartoon gang ringleader head with purple fedora, eyepatch and moustache',boss:'cute cartoon crime boss head with golden crown, black beard and red collar'});
 // ===== 夜市圖片規格：遊戲讀圖、編輯器清單和 Prompt 都用這一份 =====
 // 全部是空拍機從斜上方往下看的角度，攤位、街道、背景才像同一個夜市
-// 街道：一張含路面和人的大圖，邊緣可以循環接續，一張涵蓋 ROAD_CELLS×ROAD_CELLS 格。遊戲依格子位置取對應的一塊，再裁成街道形狀，所以怎麼接都對得上
-// [中文說明, 英文 Prompt, 人數]，順序和章節相同；缺的那章先借用別章的
-const ROAD_CELLS=4;
+// 道路：只有路面的大圖，四邊可以循環接續，一張涵蓋 ROAD_CELLS×ROAD_CELLS 格。遊戲依格子位置取對應的一塊，再裁成街道形狀，所以怎麼接都對得上
+// 人物：一張圖有 SHEET×SHEET 個分開的人，編輯器會自動切開排好。遊戲先鋪道路，再把人一個一個擺上去
+// [中文說明, 英文 Prompt]，順序和章節相同；缺的那章先借用別章的
+const ROAD_CELLS=4,SHEET=4;
+// 人物圖每一格走的方向，由左到右、由上到下：S 往下（面向我們）、N 往上（背對）、W 往左、E 往右，兩個字母是斜的
+const SHEET_DIRS='S S S S N N N N W W E E SW SE NW NE'.split(' ');
 const ROADS=[
-['鄉鎮小夜市：舊水泥路，居民、阿公阿嬤和小孩','old patched concrete with cracks and one manhole cover; grey-haired grandparents, parents holding children by the hand, a few people with bamboo hats',90],
-['社區夜市：柏油路，家庭和學生','dark asphalt with damp patches and one manhole cover; families, students with school bags, people holding snack bags',100],
-['觀光夜市：石板路，觀光客和情侶','large square stone paving slabs; tourists with backpacks and sun hats, couples holding hands, people holding up glowing phones',115],
-['知名大夜市：石板路，人最多最熱鬧','decorated brick and stone paving; a packed festival crowd, some holding round balloons, paper umbrellas and small glowing lanterns seen from above',130]];
+['鄉鎮小夜市的舊水泥路','old patched grey concrete with fine cracks, a few repaired squares and one round manhole cover'],
+['社區夜市的柏油路','dark grey asphalt with fine grain, a few damp patches with soft reflections and one round manhole cover'],
+['觀光夜市的石板路','large square grey stone paving slabs with thin joints, slightly worn'],
+['知名大夜市的紅磚石板路','decorative warm grey stone and muted red brick paving with a simple small repeating pattern']];
+// 人物的 16 個人逐一寫出來，順序和 SHEET_DIRS 相同。人數寫得越清楚，AI 越不會多畫
+const PEOPLE=[
+['鄉鎮居民：阿公阿嬤、爸媽和小孩','a grandmother with curly grey hair|a bald grandfather|a mother with a ponytail|a small boy with a cap|a farmer with a bamboo hat|a father with short black hair|a girl with pigtails|a woman with a headscarf|a teenage boy|a woman with a shopping bag|a man with a towel around his neck|a small girl in a yellow dress|a man holding a paper bag of snacks|a woman with a hair bun|an old man with a walking stick|a woman with long black hair'],
+['社區居民：學生、上班族和家庭','a schoolgirl with short hair|a boy with a baseball cap|an office worker in a white shirt|a woman holding a drink cup|a schoolboy with a school bag|a girl with a backpack and pigtails|a rider with a round helmet|a woman with long hair|a teenager in a hoodie|a man holding a food skewer|a girl with headphones|a woman with a shoulder bag|a small child with a red cap|a father with glasses|a man with short grey hair|a woman with a hair bun'],
+['觀光客：背包、遮陽帽、拿手機拍照','a woman with a wide sun hat|a man with a camera around his neck|a person holding an open map|a child with one round balloon|a man with a big backpack|a woman with a sun hat and a backpack|a person in a bucket hat|a man with curly hair|a woman holding up a phone|a man holding a drink cup|a tour guide holding one small plain flag|a woman holding a food skewer|a blond woman|a man with sunglasses on his head|a person with a blue backpack|a woman with a long braid'],
+['熱鬧的人群：小燈籠、紙傘、氣球','a woman under one red paper umbrella|a person with a cat-ear headband|a man with a festival headband|a child holding one small glowing lantern|a man with a straw hat|a woman with flowers in her hair|a child with a small backpack|a person with purple dyed hair|a child with one round balloon|a woman holding a paper fan|a man holding a tall drink cup|a person holding a food skewer|a man with a round cap|a woman with a hair bun|a person in a hooded jacket|a grandfather with grey hair']];
 // 各章背景：[中文說明, 英文 Prompt]，順序和章節相同
 const BACKDROPS=[
 ['鄉鎮小夜市：巷子窄、攤車少、老房子','a small quiet night market in a narrow lane of a rural Taiwanese town, a few simple food cart roofs, old brick houses with tiled roofs, a few bare light bulbs on strings, a small temple roof'],
@@ -68,14 +77,15 @@ tanghulu:['圍紅圍巾的年輕人','a slim young man with a red scarf, a straw
 THEMES.market.art=true;
 const marketSlots=()=>{const t=THEMES.market,f=(id,n,use,note,en,w=384,h=w,ext='png',more={})=>({id:'market/'+id,f:id+'.'+ext,dir:'images/market',n,use,note,en,w,h,ext,bg:t.bg,kind:use,...more});
 return[...t.items.map((x,i)=>f(x[3],x[0]+'攤','piece',STALLS[x[3]][0],STALLS[x[3]][1],384,384,'png',{first:!i})),
-...ROADS.map((x,i)=>f(`road-${i+1}`,`街道 ${i+1}`,'road',`第 ${i+1} 章「${t.chapters[i].name}」：${x[0]}`,x[1],1024,1024,'jpg',{people:x[2],first:!i})),
+...ROADS.map((x,i)=>f(`road-${i+1}`,`道路 ${i+1}`,'road',`第 ${i+1} 章「${t.chapters[i].name}」：${x[0]}，沒有人`,x[1],1024,1024,'jpg',{first:!i})),
+...PEOPLE.map((x,i)=>f(`people-${i+1}`,`人物 ${i+1}`,'people',`第 ${i+1} 章「${t.chapters[i].name}」：${x[0]}`,x[1],640,640,'png',{first:!i})),
 ...BACKDROPS.map((x,i)=>f(`bg-${i+1}`,`背景 ${i+1}`,'bg',`第 ${i+1} 章「${t.chapters[i].name}」：${x[0]}`,x[1],1080,1920,'jpg',{first:!i})),
 f('cover','主題封面','scene','主題選單的大圖示和按鈕','a cheerful night market emblem: one round red lantern in front of a small striped food stall',384,384,'png',{first:true}),
 ...[['鄉鎮小夜市的入口','a small wooden night market entrance with two bare bulbs and one food cart'],['社區夜市的入口','a colorful tent night market entrance with string lights and balloons'],['觀光夜市的牌樓','a grand red traditional night market archway with rows of lanterns'],['知名大夜市的牌樓','a magnificent golden night market archway with neon lights, lanterns and fireworks']].map((x,i)=>f(`chapter-${i+1}`,`第 ${i+1} 章入口`,'scene','章節開頭的彈窗：'+x[0],x[1])),
-f('win','過關慶祝','scene','過關的彈窗：攤位老闆一起歡呼','three happy night market stall owners cheering with raised arms under a string of lights and confetti'),
-f('lose','收攤','scene','命用完的彈窗：下雨收攤','one sad stall owner closing a small stall under an umbrella in the rain, cute and gentle'),
+f('win','過關慶祝','scene','過關的彈窗：攤位老闆一起歡呼','exactly three people: three happy night market stall owners cheering with raised arms under a string of lights and confetti'),
+f('lose','收攤','scene','命用完的彈窗：下雨收攤','exactly one person: a sad stall owner closing a small stall under an umbrella in the rain, cute and gentle'),
 f('app-icon','手機桌面圖示','icon','加到手機主畫面時的圖示','one round smiling red lantern with a small food stall awning on top',512)]};
-// 遊戲會用到的圖片，維護工具的清單由這裡產生。use：piece 盤面棋子、target 章節開頭與過關畫面的角色或目標、mark 打叉（不補也很清楚）；夜市另有 road 街道（含路面和人）、bg 背景、scene 封面與彈窗、icon 桌面圖示。w、h 是成品尺寸
+// 遊戲會用到的圖片，維護工具的清單由這裡產生。use：piece 盤面棋子、target 章節開頭與過關畫面的角色或目標、mark 打叉（不補也很清楚）；夜市另有 road 道路、people 人物、bg 背景、scene 封面與彈窗、icon 桌面圖示。w、h 是成品尺寸
 const imageSlots=k=>{if(THEMES[k].art)return marketSlots();const t=THEMES[k],f=(id,n,use,note)=>({w:384,h:384,ext:'png',id:k+'/'+id,f:id+'.png',dir:'images/'+k,n,use,note,en:id==='mark'?t.markEn:t.en?.[id]||id,bg:t.bg||t.title});
 if(t.swap)return[...t.chapters.map((c,i)=>f(c.tfile,c.target,'piece',`第 ${i+1} 章要${t.verb||'抓'}的，放在盤面上`)),...t.chapters.map((c,i)=>f(c.file,c.name,'target',`第 ${i+1} 章的${t.draw?'主角，出現在開場與過關畫面':'工具，也是盤面上代替叉的小標記'}`))];
 return[...(t.file?t.chapters.map((c,i)=>f(c.file||t.file,c.name,'piece',`第 ${i+1} 章的棋子`)):t.items.map(x=>f(x[3],x[0],'piece','盤面上的棋子'))),...t.chapters.flatMap((c,i)=>c.tfile?[f(c.tfile,c.target,'target',`第 ${i+1} 章的目標`)]:[]),...t.draw?[]:[f('mark','打叉','mark','打叉記號，不補會顯示 ✕')]]};

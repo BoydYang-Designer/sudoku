@@ -26,14 +26,38 @@ const crowdImage=(k,more)=>svgUrl([...CROWD[k%4],...(more?[[84,82]]:[])].map(([x
 // 格子 (r,c) 的街道往哪些方向相連、哪幾個角落合併成大街。on(r,c) 回答那一格是不是街
 const joins=(on,r,c)=>{const near=(a,d)=>on(r+a,c+d);return[[['n',-1,0],['e',0,1],['s',1,0],['w',0,-1]].filter(x=>near(x[1],x[2])).map(x=>x[0]).join(''),
 [[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,d],i)=>near(a,0)&&near(0,d)&&near(a,d)?i:'').join('')]};
-// 街道圖（含路面和人）：每格露出大圖裡對應的一塊，相鄰的格子自然接續。上面再蓋一層，街道以外補回區域顏色，街道上淡淡染色
+// 道路圖：每格露出大圖裡對應的一塊，相鄰的格子自然接續。上面再蓋一層，街道以外補回區域顏色，街道上淡淡染色
 function paintRoad(b,to,big,color,r,c,url){const at=i=>i%ROAD_CELLS/(ROAD_CELLS-1)*100+'%';
 b.style.backgroundImage=cached('cover'+to+big+color,()=>streetImage(to,big,color))+`,url("${url}")`;b.style.backgroundSize=`100% 100%,${ROAD_CELLS*100}% ${ROAD_CELLS*100}%`;b.style.backgroundPosition=`center,${at(c)} ${at(r)}`}
-// 選這一章的街道圖，沒有就找最接近的一章；都沒有時 roadUrl 是空的，街道和小人由程式畫
-let roadUrl='',roadWant=-1;
-function loadRoad(ch){if(ch<0||ch===roadWant)return;roadWant=ch;const todo=ROADS.map((_,i)=>i).sort((a,b)=>Math.abs(a-ch)-Math.abs(b-ch)||a-b).map(i=>pic(`market/road-${i+1}`,'jpg'));
-const use=url=>{if(roadWant!==ch||roadUrl===url)return;roadUrl=url;for(const e of document.querySelectorAll('.board'))e.redraw?.()};
-(function next(){const url=todo.shift();if(!url)return use('');if(missing.has(url))return next();const m=new Image();m.onload=()=>use(url);m.onerror=()=>{missing.add(url);next()};m.src=url;loadRoad.keep=m})()}
+// 每個方向可以用哪幾格的人：[第幾格, 要不要左右翻轉]。左右方向翻轉後可以互相代替，正面和背面翻轉後看起來像另一個人
+const MIRROR={S:'S',N:'N',W:'E',E:'W',SW:'SE',SE:'SW',NW:'NE',NE:'NW'},FACING={};
+for(const d in MIRROR)FACING[d]=[...SHEET_DIRS.flatMap((x,i)=>x===d?[[i,false]]:[]),...SHEET_DIRS.flatMap((x,i)=>x===MIRROR[d]?[[i,true]]:[])];
+// 人物的固定站位（格子的比例座標）：每格先站 4 人，大街中間或輪到的格子多 1 人；相連的格子交界再站 1 人，四格相連的中心也站 1 人
+// 所以單獨一格 4～5 人，兩格相連 9～10 人，大街一格約 8 人。站位只看格子位置，加減街道時原本的人不會移動
+// 同一格盡量不出現同一個人。朝向：八個方向平均分配；直的街沒有人橫著走，橫的街沒有人直著走，這些人改朝街道的方向；轉角、路口、大街八個方向都有
+const rnd=(a,b,c)=>{let x=Math.imul(a+1,73856093)^Math.imul(b+1,19349663)^Math.imul(c+1,83492791);x=Math.imul(x^x>>>13,1274126177);return((x^x>>>16)>>>0)/4294967296};
+const TURN={ns:{E:'S',W:'N'},ew:{S:'E',N:'W'}},DIRS=Object.keys(MIRROR);
+function standing(on,n){const all=[],used=new Set(),add=(r,c,k,x,y,road,j=.045)=>{if(!k)used.clear();let d=DIRS[Math.floor(rnd(r,c,k+80)*8)];d=TURN[road]?.[d]||d;const list=FACING[d],at=Math.floor(rnd(r,c,k+40)*list.length),[who,flip]=list.map((_,i)=>list[(at+i)%list.length]).find(v=>!used.has(v[0]))||list[at];used.add(who);all.push({x:x+(rnd(r,c,k)-.5)*2*j,y:y+(rnd(r,c,k+20)-.5)*2*j,d,who,flip})};
+for(let r=0;r<n;r++)for(let c=0;c<n;c++){if(!on(r,c))continue;const e=on(r,c+1),s=on(r+1,c),[to,corner]=joins(on,r,c),big=corner.length===4,road=!to?'':/^[ns]+$/.test(to)?'ns':/^[ew]+$/.test(to)?'ew':'';
+[[.31,.3],[.69,.34],[.31,.68],[.69,.72]].forEach(([x,y],k)=>add(r,c,k,c+x,r+y,road));if(big||(r*2+c)%3===0)add(r,c,4,c+.5,r+.51,road,.02);
+if(e)add(r,c,5,c+1,r+.5,'ew');if(s)add(r,c,6,c+.5,r+1,'ns');if(e&&s&&on(r+1,c+1))add(r,c,7,c+1,r+1,'')}
+return all.sort((a,b)=>a.y-b.y)}
+// 把人物圖縮成盤面要用的大小（含影子和左右翻轉），之後只要貼上，畫得快
+const PERSON=.46;
+function spriteSheet(img,cell){const s=Math.max(1,Math.round(cell*PERSON)),c=document.createElement('canvas'),t=c.getContext('2d'),q=img.naturalWidth/SHEET;c.width=s*SHEET*2;c.height=s*SHEET;t.imageSmoothingQuality='high';
+for(let r=0;r<SHEET;r++)for(let k=0;k<SHEET*2;k++){t.save();t.translate(k*s,r*s);t.fillStyle='#1a102a66';t.beginPath();t.ellipse(s*.52,s*.88,s*.32,s*.12,0,0,7);t.fill();if(k>=SHEET){t.translate(s,0);t.scale(-1,1)}t.drawImage(img,k%SHEET*q,r*q,q,q,0,0,s,s);t.restore()}return{c,s}}
+// old 是上次畫的人。只清掉並重畫有變的那一塊，回傳這次的名單
+function drawPeople(canvas,sheet,on,n,cell,old){const t=canvas.getContext('2d'),{c,s}=sheet,now=standing(on,n);for(const p of now){p.l=Math.round(p.x*cell-s/2);p.t=Math.round(p.y*cell-s/2);p.k=p.who;p.id=[p.l,p.t,p.k,p.flip].join()}
+let box=[0,0,canvas.width,canvas.height];if(old){const a=new Set(old.map(p=>p.id)),b=new Set(now.map(p=>p.id)),diff=[...old.filter(p=>!b.has(p.id)),...now.filter(p=>!a.has(p.id))];if(!diff.length)return now;
+const l=Math.min(...diff.map(p=>p.l)),u=Math.min(...diff.map(p=>p.t));box=[l,u,Math.max(...diff.map(p=>p.l))+s-l,Math.max(...diff.map(p=>p.t))+s-u]}
+const[x,y,w,h]=box;t.save();t.beginPath();t.rect(x,y,w,h);t.clip();t.clearRect(x,y,w,h);
+for(const p of now)if(p.l<x+w&&p.l+s>x&&p.t<y+h&&p.t+s>y)t.drawImage(c,(p.k%SHEET+(p.flip?SHEET:0))*s,(p.k/SHEET|0)*s,s,s,p.l,p.t,s,s);t.restore();return now}
+// 選這一章的道路圖，載入後再載人物圖。沒有就找最接近的一章；都沒有時由程式畫。people：undefined 還在載入（先只顯示道路）、null 沒有圖
+let roadUrl='',people,artWant=-1;
+function loadStreets(ch){if(ch<0||ch===artWant)return;artWant=ch;people=undefined;const again=()=>{for(const e of document.querySelectorAll('.board'))e.redraw?.()};
+const first=(name,ext,done)=>{const todo=ROADS.map((_,i)=>i).sort((a,b)=>Math.abs(a-ch)-Math.abs(b-ch)||a-b).map(i=>pic(`market/${name}-${i+1}`,ext));
+(function next(){const url=todo.shift();if(!url)return done('',null);if(missing.has(url))return next();const m=new Image();m.onload=()=>artWant===ch&&done(url,m);m.onerror=()=>{missing.add(url);next()};m.src=url})()};
+first('road','jpg',(url,m)=>{roadUrl=url;loadStreets.keep=m;again();first('people','png',(_,p)=>{people=p;again()})})}
 const cached=(key,make)=>markCache[key]??=make();
 // 進夜市前先把所有組合載入，玩的時候才不用臨時產生
 let streetsReady=null;function warmStreets(){if(streetsReady)return;streetsReady=[];const todo=[];
@@ -73,13 +97,15 @@ const cells=reg.flatMap((row,r)=>row.map((g,c)=>{const b=document.createElement(
 b.onclick=e=>{if(e.detail===0)cycle(r,c,e.timeStamp)};/* 僅鍵盤 */el.appendChild(b);return b}));
 // 叉要畫成什麼：[種類, 圖案, 參數]
 function markArt(r,c,flow){const kind=stalls[0][8];if(flow){const f=flow[r*n+c];return['step',f.join(),f]}if(kind==='grass')return['grass',(r*2+c)%3];
-if(kind==='street'){const[to,big]=joins((a,d)=>state[a]?.[d]===1,r,c),k=(r*3+c*2+(r*c>>1))%6;return['street',[to,big,k,roadUrl.slice(-40)].join(),[to,big,k]]}return['x','']}
+if(kind==='street'){const[to,big]=joins((a,d)=>state[a]?.[d]===1,r,c),k=(r*3+c*2+(r*c>>1))%6;return['street',[to,big,k,roadUrl.slice(-40),people===null].join(),[to,big,k]]}return['x','']}
 function drawArt(b,g,v,art){b.textContent='';b.style.backgroundImage=b.style.backgroundSize=b.style.backgroundPosition='';delete b.dataset.step;delete b.dataset.street;
 if(v===2)return put(b,stalls[g][3],stalls[g][4]||stalls[g][1],'');if(v!==1)return;const[kind,k,f]=art;
 if(kind==='x'){const m=document.createElement('span'),who=stalls[g][7];m.className=who?'who':'x';put(m,stalls[g][5],who||'✕','');return b.appendChild(m)}
 if(kind==='step')b.dataset.step=f[0];if(kind==='street')b.dataset.street=f[0]+'/'+f[1];
-if(kind==='street'&&roadUrl)return paintRoad(b,f[0],f[1],stalls[g][2],+b.dataset.r,+b.dataset.c,roadUrl);
-b.style.backgroundImage=kind==='street'?cached('crowd'+f[2]+f[1].includes(1),()=>crowdImage(f[2],f[1].includes(1)))+','+cached('street'+f[0]+f[1],()=>streetImage(f[0],f[1])):cached(kind+k,()=>kind==='step'?stepImage(f):grassImage(k))}
+if(kind==='street'){if(roadUrl)paintRoad(b,f[0],f[1],stalls[g][2],+b.dataset.r,+b.dataset.c,roadUrl);else b.style.backgroundImage=cached('street'+f[0]+f[1],()=>streetImage(f[0],f[1]));
+// 沒有人物圖才用程式畫的小人，疊在最上層
+if(people===null){const more=f[1].includes(1);b.style.backgroundImage=cached('crowd'+f[2]+more,()=>crowdImage(f[2],more))+','+b.style.backgroundImage;if(roadUrl){b.style.backgroundSize='100% 100%,'+b.style.backgroundSize;b.style.backgroundPosition='center,'+b.style.backgroundPosition}}return}
+b.style.backgroundImage=cached(kind+k,()=>kind==='step'?stepImage(f):grassImage(k))}
 function draw(hint){shown=hint||null;const zone=new Set((hint?.zone||[]).map(([r,c])=>r*n+c)),tag={},s=[];
 if(!hint?.peek)for(const k of ['focus','kill','place','fix'])for(const[r,c]of hint?.[k]||[])tag[r*n+c]=(tag[r*n+c]||'')+' h-'+k;
 const flow=stalls[0][8]==='steps'?stepFlow(state):null;state.forEach((row,r)=>row.forEach((v,c)=>v===2&&s.push([r,c])));if(fresh)beat^=1;
@@ -95,7 +121,14 @@ if(old?.cls!==cls)b.className=cls;
 if(old?.look!==look)drawArt(b,g,v,art);
 if(old?.look!==look||old.on!==zone.has(i)||old.frame!==frame){b.querySelector('.zone')?.remove();if(zone.has(i)){const t=document.createElement('span');t.className='zone';t.style.boxShadow=frame;b.appendChild(t)}}
 if(old?.v!==v)b.setAttribute('aria-label',`第 ${r+1} 橫排第 ${c+1} 直排 ${stalls[g][6]}${['','，已打叉','，已放置'][v]}`);
-seen[i]={cls,look,v,frame,on:zone.has(i)}}))}
+seen[i]={cls,look,v,frame,on:zone.has(i)}}));drawCrowd()}
+// 人物畫在蓋住整個盤面的一張畫布上，街道有變才重畫
+let crowd=null,crowdKey='',sheet=null,crowdNow=null,wide=0; // wide 是盤面寬度，由 ResizeObserver 更新；每次點按都去問瀏覽器會變慢
+function drawCrowd(){if(stalls[0][8]!=='street')return;const px=Math.round(wide*Math.min(3,window.devicePixelRatio||1)),key=people&&px?px+people.src.slice(-60)+state.map(r=>r.map(v=>v===1?1:0).join('')).join():'';
+if(key===crowdKey)return;crowdKey=key;if(!key){if(crowd)crowd.hidden=true;crowdNow=null;return}
+if(!crowd){crowd=document.createElement('canvas');crowd.className='crowd';crowd.setAttribute('aria-hidden','true');el.appendChild(crowd)}crowd.hidden=false;
+if(crowd.width!==px||sheet?.from!==people){crowd.width=crowd.height=px;sheet={...spriteSheet(people,px/n),from:people};crowdNow=null}
+crowdNow=drawPeople(crowd,sheet,(r,c)=>state[r]?.[c]===1,n,px/n,crowdNow)}
 const solved=()=>state.every((row,r)=>row.every((v,c)=>(v===2)===(puzzle.solution[r]===c)));
 const changed=(r,c,what)=>{syncAuto();miss=what==='error';fresh=r+','+c;const win=solved();draw(shown&&!win&&!isDone(shown)?shown:null);fresh=null;if(win)locked=true;onChange(what,win,puzzle.solution?.[r]===c,r,c)};
 // 自動打叉：棋子影響到的空格打叉；棋子拿掉後，只收回自動打的叉
@@ -124,6 +157,6 @@ if(!drag){if(p[0]===press[0]&&p[1]===press[1])continue;drag=true;lastTap={};reme
 const end=()=>{press=null;drag=false};
 window.onpointerup=e=>{if(!press||e.pointerId!==finger)return;const p=press,tapped=!drag;end();if(tapped)cycle(...p,e.timeStamp)};
 window.onpointercancel=e=>{if(e.pointerId===finger)end()};
-draw();el.redraw=()=>draw(shown);return{state,draw,hint:()=>shown,dump:()=>state.flat().map((v,i)=>v===1&&auto.has(i)?3:v).join(''),
+draw();el.redraw=()=>draw(shown);createBoard.watch?.disconnect();if(stalls[0][8]==='street')(createBoard.watch=new ResizeObserver(()=>{wide=el.clientWidth;drawCrowd()})).observe(el);return{state,draw,hint:()=>shown,dump:()=>state.flat().map((v,i)=>v===1&&auto.has(i)?3:v).join(''),
 undo(){if(locked)return;lastTap={};const h=history.pop();if(h){h[0].forEach((row,r)=>row.forEach((v,c)=>state[r][c]=v));auto.clear();h[1].forEach(i=>auto.add(i));draw()}},
 lock(){locked=true},reset(){locked=false;history.length=0;auto.clear();state.forEach(r=>r.fill(0));draw()}}}

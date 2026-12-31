@@ -23,7 +23,7 @@ function show(id){flush();saveGame();document.documentElement.classList.toggle('
 Music.want(id==='game'||id==='lesson');document.body.dataset.theme=id==='login'?'market':theme.dir;toggleSettings(false);if(id==='theme')pick(theme);if(id==='levels')drawLevels();if(id==='practice')drawLessons();if(id!=='game')backdrop(id==='login'?null:Store.theme(theme.dir).cleared+1);scrollTo(0,0);fit()}
 // 背景圖：k 是第幾關，換成那一章的背景；null 不用。沒有圖就維持原本的配色
 const scenes=new Set;let sceneNow='';
-function backdrop(k){const n=k==null||!theme.art?-1:theme.chapters.indexOf(chapterOf(theme,k)),url=sceneNow=n<0?'':pic(`${theme.dir}/bg-${n+1}`,'jpg');if(n>=0)loadRoad(n);
+function backdrop(k){const n=k==null||!theme.art?-1:theme.chapters.indexOf(chapterOf(theme,k)),url=sceneNow=n<0?'':pic(`${theme.dir}/bg-${n+1}`,'jpg');if(n>=0)loadStreets(n);
 const set=on=>{document.body.classList.toggle('scene',on);$('scene').style.backgroundImage=on?`linear-gradient(#160c2b80,#160c2b80),url("${url}")`:''};
 if(!url||missing.has(url))return set(false);if(scenes.has(url))return set(true);const m=new Image();m.onload=()=>{scenes.add(url);if(sceneNow===url)set(true)};m.onerror=()=>{missing.add(url);if(sceneNow===url)set(false)};m.src=url}
 function openModal(id,focus){$(id).hidden=false;document.querySelectorAll('section').forEach(s=>s.inert=true);$(focus).focus()}
