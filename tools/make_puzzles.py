@@ -7,6 +7,7 @@
 指令用法：
   python make_puzzles.py --theme police --size 6 --level medium --count 10
   python make_puzzles.py --plan          把每個主題補到 PLAN 的關卡數
+  python make_puzzles.py --lessons       重新產生技巧練習的 90 題（data/lessons.js，會換掉舊題）
 """
 import argparse
 import json
@@ -21,12 +22,17 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 BANK = DATA / "puzzles.js"
+LESSONS = DATA / "lessons.js"
 LEVELS = ["easy", "medium", "hard"]
 LEVEL_NAMES = {"easy": "簡單", "medium": "普通", "hard": "困難"}
 SIZES = [5, 6, 7, 8]
 # 預設 60 關：（盤面, 難度, 題數），難度慢慢上升
 PLAN = [(5, "easy", 5), (5, "medium", 5), (6, "easy", 4), (6, "medium", 11),
         (7, "medium", 8), (7, "hard", 7), (8, "medium", 10), (8, "hard", 10)]
+
+# 技巧練習每個技巧的題數：{技巧編號: [(盤面, 題數)]}
+LESSON_PLAN = {1: [(5, 10)], 2: [(5, 4), (6, 6)], 3: [(5, 5), (6, 5)], 4: [(5, 4), (6, 6)], 5: [(5, 4), (6, 6)],
+               6: [(5, 4), (6, 6)], 7: [(6, 6), (7, 4)], 8: [(6, 6), (7, 4)], 9: [(6, 4), (7, 6)]}
 
 
 # ---------- 解題 ----------
@@ -60,14 +66,16 @@ class Board:
             self.hits.append(m & ~(1 << i))
 
 
-def next_step(b, open_, left):
-    """回傳 (技巧編號, 要放的格子或 None, 要排除的格子)；順序與 solver.js 的 nextStep 相同。"""
+def next_step(b, open_, left, cap=9):
+    """回傳 (技巧編號, 要放的格子或 None, 要排除的格子)；順序與 solver.js 的 nextStep 相同。只用到 T{cap} 為止。"""
     units, line = b.units, b.line
-    for t in range(3):
+    for t in range(3 if cap > 2 else 1):
         for k in left[t]:
             c = open_ & units[t][k]
             if c and not c & (c - 1):
                 return (3 if t else 2), c.bit_length() - 1, 0
+    if cap < 4:
+        return None
     for g in left[0]:  # T4
         c = open_ & units[0][g]
         for t in (1, 2):
@@ -76,6 +84,8 @@ def next_step(b, open_, left):
                 kill = open_ & units[t][ks.pop()] & ~units[0][g]
                 if kill:
                     return 4, None, kill
+    if cap < 5:
+        return None
     for t in (1, 2):  # T5
         for k in left[t]:
             gs = {b.area[i] for i in bits(open_ & units[t][k])}
@@ -83,6 +93,8 @@ def next_step(b, open_, left):
                 kill = open_ & units[0][gs.pop()] & ~units[t][k]
                 if kill:
                     return 5, None, kill
+    if cap < 6:
+        return None
     for t in range(3):  # T6
         for k in left[t]:
             c = open_ & units[t][k]
@@ -95,6 +107,8 @@ def next_step(b, open_, left):
     for k in range(2, len(left[0])):  # T7～T9
         for t in (1, 2):
             for a, z in ((0, t), (t, 0)):
+                if (9 if k > 2 else 8 if a else 7) > cap:
+                    continue
                 for pick in combinations(sorted(left[a]), k):
                     own = 0
                     for x in pick:
@@ -130,6 +144,25 @@ def grade(reg):
             for t in range(3):
                 left[t].discard(b.line[t][place])
     return LEVELS[(top - 1) // 3], effort, f"T{top}"
+
+
+def effort_with(reg, cap):
+    """只用 T1～T{cap} 解題：回傳費力程度，解不完為 0。旋轉、鏡射後結果相同。"""
+    b, n = Board(reg), len(reg)
+    open_, left, effort = (1 << n * n) - 1, [set(range(n)) for _ in range(3)], 0
+    while left[0]:
+        step = next_step(b, open_, left, cap)
+        if step is None:
+            return 0
+        tech, place, kill = step
+        effort += (1, 3, 8)[(tech - 1) // 3]
+        if place is None:
+            open_ &= ~kill
+        else:
+            open_ &= ~(b.hits[place] | 1 << place)
+            for t in range(3):
+                left[t].discard(b.line[t][place])
+    return effort
 
 
 def solutions(reg, limit=2):
@@ -283,6 +316,33 @@ def fill_plan():
                 print(f"{key} {n}x{n} {level} +{count - skip}  {time.time() - t:.1f}s", flush=True)
 
 
+def make_lessons():
+    """每題從空盤面就能解完，一定要用到該技巧，也不需要更難的技巧。從 3 倍的候選題挑步驟少的，由易到難排。"""
+    text = LESSONS.read_text(encoding="utf-8")
+    at = text.index("window.LESSONS=") + 15
+    lessons = json.loads(text[at:].strip().rstrip(";"))
+    seen = {signature(p["regions"]) for v in load().values() for p in v}
+    for x in lessons:
+        tech, boards = int(x["tech"][1:]), []
+        cap = max(tech, 2)  # T1 只是排除，要配合 T2 才能放棋子
+        for n, count in LESSON_PLAN[tech]:
+            pool = []
+            while len(pool) < count * 3:
+                reg, _ = make_unique(n)
+                effort = effort_with(reg, cap)
+                if not effort or cap > 2 and effort_with(reg, cap - 1) or signature(reg) in seen:
+                    continue
+                seen.add(signature(reg))
+                pool.append((effort, ["".join(map(str, r)) for r in reg]))
+            boards += [reg for _, reg in sorted(pool)[:count]]
+        x["boards"] = boards
+        print(x["tech"], len(boards), flush=True)
+    body = ",\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in lessons)
+    tmp = LESSONS.with_suffix(".tmp")
+    tmp.write_text(text[:at] + "[\n" + body + "\n];\n", encoding="utf-8", newline="\n")
+    os.replace(tmp, LESSONS)
+
+
 # ---------- 視窗 ----------
 def window():
     import tkinter as tk
@@ -361,8 +421,11 @@ if __name__ == "__main__":
     ap.add_argument("--level", choices=LEVELS)
     ap.add_argument("--count", type=int, default=1)
     ap.add_argument("--plan", action="store_true")
+    ap.add_argument("--lessons", action="store_true")
     a = ap.parse_args()
-    if a.plan:
+    if a.lessons:
+        make_lessons()
+    elif a.plan:
         fill_plan()
     elif a.size and a.level:
         print(add([a.theme] if a.theme else list(themes()), a.size, a.level, a.count))

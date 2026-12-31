@@ -17,7 +17,9 @@ const techName=t=>LESSONS.find(x=>x.tech===t)?.title||'';
 const LEVEL_NAMES={easy:'簡單',medium:'普通',hard:'困難'};
 
 // ---------- 畫面切換與彈窗 ----------
-function show(id){saveGame();document.documentElement.classList.toggle('playing',id==='game'||id==='lesson');if(id!=='game')clock.stop();closeModals();SCREENS.forEach(s=>$('s-'+s).hidden=s!==id);
+// 存檔稍等一下再做，連續點或拖曳時不會每格都存；換畫面、離開分頁前會先存好
+let saving=0,saveJob=null;const later=job=>{saveJob=job;clearTimeout(saving);saving=setTimeout(flush,400)},flush=()=>{clearTimeout(saving);const job=saveJob;saveJob=null;job?.()};
+function show(id){flush();saveGame();document.documentElement.classList.toggle('playing',id==='game'||id==='lesson');if(id!=='game')clock.stop();closeModals();SCREENS.forEach(s=>$('s-'+s).hidden=s!==id);
 Music.want(id==='game'||id==='lesson');document.body.dataset.theme=id==='login'?'market':theme.dir;toggleSettings(false);if(id==='theme')pick(theme);if(id==='levels')drawLevels();if(id==='practice')drawLessons();scrollTo(0,0);fit()}
 function openModal(id,focus){$(id).hidden=false;document.querySelectorAll('section').forEach(s=>s.inert=true);$(focus).focus()}
 function closeModals(){clearTimeout(winTimer);$('win').hidden=$('intro').hidden=$('over').hidden=true;document.querySelectorAll('section').forEach(s=>s.inert=false)}
@@ -31,7 +33,7 @@ const wide=Math.min(innerWidth-24,560),b=s.querySelector('.board');s.style.setPr
 const pad=parseFloat(getComputedStyle(document.body).paddingBottom),over=s.getBoundingClientRect().bottom+pad-document.body.getBoundingClientRect().bottom;if(over>0)s.style.setProperty('--board',Math.max(180,Math.floor(b.offsetWidth-over))+'px')}
 document.querySelectorAll('.msg').forEach(fitText)}
 // 訊息太長就縮小字，不把按鈕往下推
-function fitText(m){m.style.fontSize='';m.style.height='';if(!m.offsetHeight||m.scrollHeight<=m.clientHeight)return;const h=m.clientHeight;m.style.height=h+'px';let f=parseFloat(getComputedStyle(m).fontSize);while(m.scrollHeight>h&&f>10)m.style.fontSize=(f-=.5)+'px'}
+function fitText(m){m.style.fontSize='';if(!m.textContent){m.style.height='';return}m.style.height='';if(!m.offsetHeight||m.scrollHeight<=m.clientHeight)return;const h=m.clientHeight;m.style.height=h+'px';let f=parseFloat(getComputedStyle(m).fontSize);while(m.scrollHeight>h&&f>10)m.style.fontSize=(f-=.5)+'px'}
 document.querySelectorAll('.msg').forEach(m=>new MutationObserver(()=>fitText(m)).observe(m,{childList:true,characterData:true,subtree:true}));
 const refit=new ResizeObserver(fit);document.querySelectorAll('#chapter,#lesson-idea').forEach(x=>refit.observe(x));
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));window.visualViewport?.addEventListener('resize',fit);
@@ -94,19 +96,19 @@ if(c.target){const a=document.createElement('small'),b=document.createElement('s
 function onMove(what,win,right){
 Sound.play(win?'win':{place:'place',error:'error'}[what]||'mark');$('msg').textContent=board.hint()?tip:'';if(what==='mark'&&!right)run.crossed=true;
 if(what==='error'){run.lives--;drawRun(true);if(!run.lives)return gameOver();$('msg').textContent=`${theme.swap?`這裡沒有${chapterOf(theme,level).target}`:'放錯了'}，扣一條命，還有 ${run.lives} 條。`}
-if(!win)return saveGame();if(done)return;
-clock.stop();done=true;const s=clock.sec(),result={...run,sec:s,target:targetOf(levelsOf(theme)[level-1])},got=BADGES.filter(b=>b.ok(result)).map(b=>b.id);
+if(!win)return later(saveGame);if(done)return;
+saveJob=null;clock.stop();done=true;const s=clock.sec(),result={...run,sec:s,target:targetOf(levelsOf(theme)[level-1])},got=BADGES.filter(b=>b.ok(result)).map(b=>b.id);
 const isNew=level>Store.theme(theme.dir).cleared,best=Store.clear(theme.dir,level,s,got);drawRun();
 $('msg').textContent=`過關！用時 ${time(s)}，最佳 ${time(best)}`;winTimer=setTimeout(openWin,600,s,best,isNew,got)}
 // 命用完：這關從頭來，命和提示補滿
-function gameOver(){clock.stop();done=true;board.lock();delete Store.theme(theme.dir).saves[level];Store.save();const c=chapterOf(theme,level),p=levelsOf(theme)[level-1];
+function gameOver(){saveJob=null;clock.stop();done=true;board.lock();delete Store.theme(theme.dir).saves[level];Store.save();const c=chapterOf(theme,level),p=levelsOf(theme)[level-1];
 put($('over-icon'),c.tfile&&pic(theme.dir+'/'+c.tfile),c.icon||'💔','');$('over-title').textContent=theme.lost||c.target?theme.lost||`${c.target}跑掉了！`:'命用完了';$('over-text').textContent=`第 ${level} 關重新開始，命和提示都會補滿。`;
 $('over-practice').textContent=`練 ${p.tech}`;$('over-practice').onclick=()=>openLesson(p.tech,'game');winTimer=setTimeout(openModal,600,'over','retry')}
 function restart(){closeModals();board.reset();run=Store.run();done=false;clock.set(0);clock.go();$('msg').textContent='';drawRun();saveGame()}
 function drawRun(hit){$('lives').textContent='❤️'.repeat(run.lives)+'🖤'.repeat(RULES.lives-run.lives);$('lives').setAttribute('aria-label',`剩 ${run.lives} 條命`);$('lives').classList.remove('hit');if(hit){void $('lives').offsetWidth;$('lives').classList.add('hit')}
 $('hint').textContent=`提示 ${run.hints}`;drawTimer()}
 const mmss=s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`;
-function drawTimer(){if($('s-game').hidden||!level)return;const t=targetOf(levelsOf(theme)[level-1]),s=clock.sec();$('timer').textContent=`⏱ ${mmss(s)}${s<=t?`　⚡ ${mmss(t)} 內`:''}`}
+function drawTimer(){if($('s-game').hidden||!level)return;const t=targetOf(levelsOf(theme)[level-1]),s=clock.sec(),text=`⏱ ${mmss(s)}${s<=t?`　⚡ ${mmss(t)} 內`:''}`;if($('timer').textContent!==text)$('timer').textContent=text}
 setInterval(drawTimer,500);
 // 提示：第一次只說技巧和要看哪裡，同一步再按一次才標出答案，合計扣一次。檢查放錯、叉錯不扣
 let tip='';
@@ -149,6 +151,6 @@ $('wipe').onclick=()=>{const sure=$('wipe').classList.contains('sure');wipeReset
 $('wipe').classList.add('sure');$('wipe').textContent='再按一次，確定清除';wipeTimer=setTimeout(wipeReset,4000)};
 window.onkeydown=e=>{if(e.key!=='Escape')return;if(!$('win').hidden)closeModals();else if(!$('intro').hidden)$('intro-go').click();else if(!$('over').hidden)restart();else toggleSettings(false)};
 // 離開分頁時暫停計時並存檔，回來再繼續
-document.addEventListener('visibilitychange',()=>{if($('s-game').hidden||done)return;if(document.hidden){saveGame();clock.stop()}else if($('intro').hidden)clock.go()});
-window.addEventListener('pagehide',saveGame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();if($('s-game').hidden||done)return;if(document.hidden){saveGame();clock.stop()}else if($('intro').hidden)clock.go()});
+window.addEventListener('pagehide',()=>{flush();saveGame()});
 Store.load();drawSettings();theme=THEMES[Store.data.last]||THEMES.police;

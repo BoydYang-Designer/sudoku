@@ -3,7 +3,7 @@ window.RULES={
 lives:3,   // 每關幾條命
 hints:3,   // 每關幾次提示
 doubleTap:350, // 同一格連點兩下的間隔（毫秒），在這之內算放棋子
-learn:3,   // 技巧練習答對幾題算學會
+learn:3,   // 技巧練習解完幾題算學會
 // 「神速」獎章的目標秒數：盤面＋難度
 fast:{'5easy':45,'5medium':60,'6easy':75,'6medium':120,'7medium':180,'7hard':300,'8medium':300,'8hard':480},
 fastDefault:300};

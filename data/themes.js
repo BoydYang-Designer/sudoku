@@ -3,14 +3,14 @@
 const C=['#ffa53d','#a98c78','#fff08a','#82bdff','#7fe3d0','#ffc6de','#9ad152','#b896ee','#f4716b'],CN='橘色 棕色 黃色 藍色 青色 粉紅色 綠色 紫色 紅色'.split(' ');
 const make=list=>list.split(' ').map((x,i)=>{const [n,e,f]=x.split(':');return[n,e,C[i],f,CN[i]+'區']});
 window.THEMES={
-market:{dir:'market',title:'夜市喬攤位',cover:'幫每個攤位喬到好位置',win:'開市啦！',draw:'road',say:{打過叉:'鋪過路',叉錯:'鋪錯路',打叉:'鋪路',棋子:'攤位'},items:make('雞排:🍗:chicken 珍奶:🥤:bubbletea 蚵仔煎:🍳:omelet 剉冰:🍧:ice 撈金魚:🐟:goldfish 射氣球:🎈:balloon 烤玉米:🌽:corn 臭豆腐:🍢:tofu 糖葫蘆:🍡:tanghulu')},
+market:{dir:'market',title:'夜市喬攤位',cover:'幫每個攤位喬到好位置',win:'開市啦！',draw:'street',note:'這格留給人走',say:{打過叉:'鋪過街道',叉錯:'鋪錯街道',打叉:'鋪街道',棋子:'攤位'},items:make('雞排:🍗:chicken 珍奶:🥤:bubbletea 蚵仔煎:🍳:omelet 剉冰:🍧:ice 撈金魚:🐟:goldfish 射氣球:🎈:balloon 烤玉米:🌽:corn 臭豆腐:🍢:tofu 糖葫蘆:🍡:tanghulu')},
 police:{dir:'police',file:'police',title:'警察抓小偷',cover:'跟著腳印，抓出躲起來的壞蛋',win:'小偷全落網！',piece:'👮',draw:'steps',note:'這格查過了',say:{打過叉:'標過腳印',叉錯:'標錯腳印',打叉:'標腳印'},swap:true,anyPiece:'壞蛋',items:make('銀行:🏦:bank 學校:🏫:school 醫院:🏥:hospital 超商:🏪:store 車站:🚉:station 博物館:🏛️:museum 旅館:🏨:hotel 工廠:🏭:factory 樂園:🎡:park')},
 garden:{dir:'garden',title:'種植植物',cover:'每塊田都種下一株',win:'大豐收！',draw:'grass',note:'這格不種',say:{打過叉:'鋪過小草',叉錯:'鋪錯小草',打叉:'鋪小草',棋子:'植物'},items:make('向日葵:🌻:sunflower 鬱金香:🌷:tulip 仙人掌:🌵:cactus 番茄:🍅:tomato 胡蘿蔔:🥕:carrot 草莓:🍓:strawberry 玉米:🌽:corn 香菇:🍄:mushroom 松樹:🌲:pine')},
 mine:{dir:'mine',file:'pickaxe',title:'挖金礦',cover:'換上更強的工具，挖出地底寶藏',win:'挖到寶藏了！',piece:'⛏️',verb:'挖',lost:'礦坑塌了！',swap:true,note:'這格找過了',anyMark:'放工具',anyPiece:'礦物',items:make('礦車:🛒:cart 油燈:💡:lamp 鐵軌:🚂:rail 木架:🚪:beam 水桶:🗑️:bucket 炸藥:💣:dynamite 石堆:🗿:rocks 洞口:🌑:tunnel 工寮:🏠:hut')}};
 // 關卡章節：to 到第幾關為止（最後一章包含之後新增的關卡）。
 // piece／file 棋子圖示與圖片檔名、target／icon 要抓或要挖的對象、tfile 它的圖片檔名，沒寫就用主題原本的
 // 主題的 verb 是「抓」以外的動詞，lost 是命用完時的標題
-// draw 是叉改畫成什麼：road 道路，和上下左右的路自動接起來；steps 腳印，順著相鄰的腳印走；grass 小草。沒寫就是 ✕。note 是它代表的意思，say 是把共用說明裡的字換成這個主題的說法
+// draw 是叉改畫成什麼：street 有人潮的夜市街，相鄰的自動接起來，並排的合併成大街；steps 腳印，順著相鄰的腳印走；grass 小草。沒寫就是 ✕。note 是它代表的意思，say 是把共用說明裡的字換成這個主題的說法
 // swap:true 時角色對調：要放的棋子改成 target；叉改用 piece 的圖示表示，但有寫 draw 的主題照 draw 畫，piece 只出現在開場與過關畫面。anyMark／anyPiece 是不分章節時的說法
 const ore=(a,b,c)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M8 40L16 20L32 9L50 17L58 36L48 54L20 56Z" fill="${a}" stroke="#2a1a0c" stroke-width="4" stroke-linejoin="round"/><path d="M16 20L32 9L50 17L36 27Z" fill="${c}"/><path d="M36 27L50 17L58 36L42 40Z" fill="${b}"/><path d="M42 40L58 36L48 54L20 56Z" fill="${b}" opacity=".7"/><path d="M20 28l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#fff"/></svg>`);
 const tool=d=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#2a1a0c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${d}</g></svg>`);
