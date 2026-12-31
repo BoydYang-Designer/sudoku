@@ -7,7 +7,7 @@ function put(b,src,text,alt){b.textContent='';const list=[].concat(src).filter(x
 const m=new Image();m.alt=alt;m.draggable=false;m.style.cssText='width:100%;height:100%;object-fit:contain;pointer-events:none';
 m.onerror=()=>{missing.add(list.shift());if(list.length)m.src=list[0];else m.replaceWith(glyph(text))};m.src=list[0];b.appendChild(m)}
 // 夜市街：to 是相連的方向（n 上 e 右 s 下 w 左，照這個順序）；big 是整個角落都是街的方向（斜對面和兩旁都有），用來合併成大街
-// 沒相連的一側畫一條淡淡的街邊，中間不畫線，所以並排的街會變成一整片。街面半透明，才看得出區域顏色
+// 街邊不畫線，靠底色深淺和人物分辨；並排的街會變成一整片。街面半透明，才看得出區域顏色
 const CROWD=[[[34,36],[64,58]],[[62,34],[36,62]],[[50,30],[32,60],[68,64]],[[30,46],[66,40]]],SHIRTS=['#e4572e','#2e86de','#f3a712','#8e44ad','#16a085','#d6336c'];
 // 街道和人潮分成兩張圖，組合少、可重複使用，換圖才快
 // color 有值時下面有地面圖：不畫路面，街道以外疊區域顏色，街道上只淡淡染色
@@ -16,16 +16,14 @@ const FLOOR=.62,FLOOR_STREET=.2;
 // 放上攤主後，那一區再疊一層打亮的顏色（混入暖白光）：LIT 是空地的濃度，LIT_STREET 是街道上的濃度，GLOW 是混入多少光
 const LIT=.62,LIT_STREET=.68,GLOW=.22,GLOW_STREET=.46; // 街道混入的光比較多，看起來是同色但較淺的路
 const glow=(color,GLOW)=>'#'+[1,3,5].map((i,k)=>Math.round(parseInt(color.slice(i,i+2),16)*(1-GLOW)+[255,246,205][k]*GLOW).toString(16).padStart(2,'0')).join('');
-function streetImage(to,big,color,a=FLOOR,inside=FLOOR_STREET,street=color){const m=11,q=12,on=x=>to.includes(x),fill=[],edge=[];
+function streetImage(to,big,color,a=FLOOR,inside=FLOOR_STREET,street=color){const m=11,q=12,on=x=>to.includes(x),fill=[];
 // 從右上角開始順時針走四個角。turn 把右上角的座標轉到該角
 const turn=[(x,y)=>[x,y],(x,y)=>[100-y,x],(x,y)=>[100-x,100-y],(x,y)=>[y,100-x]];
 ['ne','es','sw','nw'].forEach((corner,i)=>{const P=(x,y)=>turn[i](x,y).join(' '),a=on('nesw'[i]),b=on('nesw'[(i+1)%4]),z=100-m;
-if(a&&b&&big.includes(i))fill.push(P(100,0));else if(a&&b){const d=`Q${P(z,m)} ${P(100,m)}`;fill.push(P(z,0)+d);edge.push(`M${P(z,0)}${d}`)}
-else if(a)fill.push(P(z,0));else if(b)fill.push(P(100,m));else{const d=`Q${P(z,m)} ${P(z,m+q)}`;fill.push(P(z-q,m)+d);edge.push(`M${P(z-q,m)}${d}`)}
-if(!a){const left=on('nesw'[(i+3)%4]);edge.push(`M${P(left?0:m+q,m)}L${P(b?100:z-q,m)}`)}});
-const line=edge.join('');
+if(a&&b&&big.includes(i))fill.push(P(100,0));else if(a&&b)fill.push(P(z,0)+`Q${P(z,m)} ${P(100,m)}`);
+else if(a)fill.push(P(z,0));else if(b)fill.push(P(100,m));else fill.push(P(z-q,m)+`Q${P(z,m)} ${P(z,m+q)}`)});
 const shape=`M${fill.join('L')}Z`;
-return svgUrl(`${color?`<path d="M0 0H100V100H0Z${shape}" fill="${color}" fill-rule="evenodd" opacity="${a}"/><path d="${shape}" fill="${street}" opacity="${inside}"/>`:`<path d="${shape}" fill="#33284a" opacity=".36"/>`}<path d="${line}" fill="none" stroke="#fff6e0" stroke-width="2.500" opacity=".5"/>`)}
+return svgUrl(`${color?`<path d="M0 0H100V100H0Z${shape}" fill="${color}" fill-rule="evenodd" opacity="${a}"/><path d="${shape}" fill="${street}" opacity="${inside}"/>`:`<path d="${shape}" fill="#33284a" opacity=".36"/>`}`)}
 // k 是人潮的樣子（0～5），每格 2～3 人
 const crowdImage=k=>svgUrl(CROWD[k%4].map(([x,y],i)=>`<path d="M${x-9} ${y+17}q0-13 9-13t9 13z" fill="${SHIRTS[(k+i*2)%6]}"/><circle cx="${x}" cy="${y}" r="6.500" fill="#ffd9b3"/><path d="M${x-7} ${y}a7 7 0 0 1 14 0q-7-4-14 0z" fill="#3a2418"/>`).join('').replace(/^/,'<g opacity=".7">')+'</g>');
 // 格子 (r,c) 的街道往哪些方向相連、哪幾個角落合併成大街。on(r,c) 回答那一格是不是街
