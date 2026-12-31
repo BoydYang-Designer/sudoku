@@ -1,0 +1,166 @@
+=== TOEIC 專案程式碼關聯與函式掃描報告 ===
+掃描時間：2026-12-31 19:49:26
+掃描根目錄名稱：sudoku/
+已忽略資料夾：.git, .idea, .venv, .vscode, 1-Tiktok 下載, __pycache__, _trash, archive, audio, build, dist, node_modules, venv
+已忽略檔案：.DS_Store, Thumbs.db, code_deps_report.txt, project_summary.txt, scan_code_deps_程式關聯報告.py, scan_project_專案檔案總覽.py, tailwindcss.exe
+深度掃描程式檔：22 個 (HTML 4, JS 15, CSS 1, PY 1, BAT/CMD 1)
+
+=== 一、專案內資料檔／其他檔名清單（僅統計檔名與大小，未讀取內容） ===
+  - README.md (11.9 KB)
+  - docs/credits.txt (57 B)
+  - docs/spec.txt (5.7 KB)
+  - images/album/說明.txt (111 B)
+  - images/garden/檔名清單.txt (530 B)
+  - images/icons/說明.txt (111 B)
+  - images/market/檔名清單.txt (3.3 KB)
+  - images/mine/檔名清單.txt (940 B)
+  - images/police/檔名清單.txt (923 B)
+  - images/ui/說明.txt (111 B)
+  - 夜市解謎遊戲_開發規格.txt (5.7 KB)
+
+=== 二、跨檔案反向引用總覽（快速抓疑似廢檔） ===
+
+[JS 檔被引用狀態]
+  - data/images.js  ←  index.html, tools/admin.html, tools/gallery.js, tools/prompt.html
+  - data/lessons.js  ←  index.html, tests/index.html, tests/solver.test.js, tools/make_puzzles.py
+  - data/puzzles.js  ←  index.html, tests/index.html, tests/solver.test.js, tools/admin.html, tools/make_puzzles.py
+  - data/rules.js  ←  index.html, tests/index.html, tests/solver.test.js
+  - data/stalls.js  ←  [疑似未被引用／需人工確認]
+  - data/themes.js  ←  index.html, tests/index.html, tests/solver.test.js, tools/admin.html, tools/gallery.js, tools/make_puzzles.py, tools/prompt.html
+  - js/audio.js  ←  index.html
+  - js/board.js  ←  index.html, tools/admin.html, tools/prompt.html
+  - js/generator.js  ←  tests/index.html, tests/solver.test.js, tools/admin.html
+  - js/main.js  ←  index.html
+  - js/practice.js  ←  index.html
+  - js/solver.js  ←  index.html, tests/index.html, tests/solver.test.js, tools/admin.html
+  - js/storage.js  ←  index.html, tests/index.html, tests/solver.test.js
+  - tests/solver.test.js  ←  tests/index.html
+  - tools/gallery.js  ←  tools/admin.html, tools/prompt.html
+
+[CSS 檔被引用狀態]
+  - css/style.css  ←  index.html
+
+[PY 檔被呼叫／import 狀態]
+  - tools/make_puzzles.py  ←  tools/產生題庫.bat
+
+[HTML 頁面被連結狀態]
+  - index.html  ←  tools/gallery.js
+  - tests/index.html  ←  [無其他頁面連入（可能是首頁或獨立分頁）]
+  - tools/admin.html  ←  [無其他頁面連入（可能是首頁或獨立分頁）]
+  - tools/prompt.html  ←  [無其他頁面連入（可能是首頁或獨立分頁）]
+
+=== 三、HTML 頁面詳情 ===
+
+[index.html] (5.7 KB, 83 行)
+  Title: 解謎樂園
+  載入 CSS: css/style.css
+  載入 JS: data/themes.js, data/images.js, data/puzzles.js, data/lessons.js, data/rules.js, js/solver.js, js/board.js, js/storage.js, js/audio.js, js/main.js, js/practice.js
+
+[tests/index.html] (1.2 KB, 8 行)
+  Title: 解謎樂園測試
+  載入 CSS: （無）
+  載入 JS: js/solver.js, js/generator.js, js/storage.js, data/themes.js, data/puzzles.js, data/lessons.js, data/rules.js, tests/solver.test.js
+  Inline 區塊: <script> 4 行 / <style> 1 行
+  Inline 函式: next
+
+[tools/admin.html] (5.6 KB, 33 行)
+  Title: 遊戲維護器
+  載入 CSS: （無）
+  載入 JS: data/themes.js, data/images.js, data/puzzles.js, js/solver.js, js/generator.js, js/board.js, tools/gallery.js
+  Inline 區塊: <script> 25 行 / <style> 1 行
+  Inline <script> 引用: data/puzzles.js
+  Inline 函式: step, $, row, copy, down, pinfo, onbeforeunload
+  外部網域:  關卡題庫，由 tools
+  備註: 提及 audio/ 路徑
+
+[tools/prompt.html] (912 B, 4 行)
+  Title: 圖庫與 Prompt 工具
+  載入 CSS: （無）
+  載入 JS: data/themes.js, data/images.js, js/board.js, tools/gallery.js
+  Inline 區塊: <script> 0 行 / <style> 1 行
+
+=== 四、JS 檔案詳情 ===
+
+[data/images.js] (66 B, 1 行)
+  函式／類別 (0): （無）
+
+[data/lessons.js] (6.5 KB, 12 行)
+  開頭註解: 技巧練習：每個技巧 10 題完整題目（只記區域），由 tools/make_puzzles.py --lessons 產生。從空盤面開始解，一定要用到該技巧，也不需要更難的技巧
+  函式／類別 (0): （無）
+
+[data/puzzles.js] (34.6 KB, 251 行)
+  開頭註解: 關卡題庫，由 tools/make_puzzles.py 或 tools/admin.html 產生。第 1 筆就是第 1 關，已上線的請勿改順序
+  函式／類別 (0): （無）
+
+[data/rules.js] (1.1 KB, 15 行)
+  開頭註解: 過關規則，想調整難易度改這裡就好
+  函式／類別 (0): （無）
+
+[data/stalls.js] (350 B, 2 行)
+  開頭註解: 改這裡就能增減攤種（至少保留 8 種）
+  函式／類別 (0): （無）
+
+[data/themes.js] (18.2 KB, 93 行)
+  開頭註解: 每區：[名稱, 圖示, 顏色, 圖片路徑(可省略), 區域稱呼]；piece 有值時，放下的棋子統一用它 / 顏色與名稱成對，提示用名稱指出是哪一區，改顏色時名稱要一起改
+  函式／類別 (8): make, ore, tool, face, chapters, addEn, marketSlots, imageSlots
+
+[js/audio.js] (2.8 KB, 25 行)
+  開頭註解: 音效：audio/sfx/<名稱>.mp3；背景音樂：audio/bgm/theme.mp3。找不到檔案時改用合成音 / 合成音每個音是 [頻率, 開始秒, 長度]
+  標記: 提及 audio/
+  函式／類別 (0): （無）
+
+[js/board.js] (22.7 KB, 184 行)
+  開頭註解: 有圖片就顯示圖片，找不到檔案改用文字符號
+  函式／類別 (43): glyph, put, streetImage, standing, spriteSheet, drawPeople, loadStreets, next, warmStreets, stepFlow, createBoard, markArt, layFloor, drawArt, litNow, drawLight, draw, drawCrowd, syncAuto, cycle, glow, P, crowdImage, joins, near, tint, rnd, again, first, cached, svgUrl, stepImage, foot, grassImage, at, ground, solved, changed, remember, measure, cellAt, mark, end
+
+[js/generator.js] (1.1 KB, 12 行)
+  開頭註解: 出題器：先排答案，再長出攤區，直到唯一解
+  函式／類別 (5): randomSolution, generate, generateLevel, shuffle, generateEasy
+
+[js/main.js] (19.4 KB, 162 行)
+  函式／類別 (42): words, show, backdrop, openModal, closeModals, fit, fitText, pick, drawLevels, areaOrder, dress, saveGame, play, openIntro, icons, onMove, gameOver, restart, drawRun, drawTimer, useHint, openWin, drawSettings, $, pic, mainPic, levelsOf, chapterOf, verb, plain, techName, later, set, toggleSettings, playing, info, time, saveKey, targetOf, howTo, mmss, wipeReset
+
+[js/practice.js] (7.7 KB, 64 行)
+  開頭註解: 技巧練習：9 個技巧各有 10 題完整題目，隨機抽題再隨機轉方向、換顏色，從空盤面解到完，操作和關卡相同 / 每題一定要用到該技巧，也不需要更難的。不扣命、提示不限次數；解完 RULES.learn 題就算學會
+  函式／類別 (16): openLesson, nextQuiz, drawLessons, startLesson, lessonButtons, saveLesson, lessonNext, coachNow, lessonHint, whyWrong, onLesson, solvedCount, lessonSay, capOf, ours, peekText
+
+[js/solver.js] (7.1 KB, 80 行)
+  開頭註解: 解題器：數解、逐步推理（T1～T9）、難度判定、提示 / 格子內部用編號 i = 橫排*n + 直排；對外一律用 [橫排, 直排]
+  函式／類別 (19): countSolutions, go, createLogic, place, combos, nextStep, applyStep, analyze, findHint, zoneOf, turnBoard, solveWith, explain, hits, cells, kill, gradePuzzle, wrong, byLine
+
+[js/storage.js] (3.3 KB, 26 行)
+  開頭註解: 本機紀錄：瀏覽器自動暫存，另可匯出／匯入檔案 / themes[主題] = {cleared 已過到第幾關, best {關卡: 秒}, badges, saves {關卡: 玩到一半的盤面、命、提示}}
+  提及專案檔案: 外部或未見檔案(game-save.json)
+  函式／類別 (2): low, num
+
+[tests/solver.test.js] (10.2 KB, 63 行)
+  開頭註解: 出題器與解題器測試。雙擊 tests/index.html，或執行 node tests/solver.test.js
+  import/require: fs, path, vm
+  提及專案檔案: js/solver.js, js/generator.js, js/storage.js, data/themes.js, data/puzzles.js, data/lessons.js, data/rules.js
+  函式／類別 (5): checkStep, runTest, check, key, got
+
+[tools/gallery.js] (29.7 KB, 141 行)
+  開頭註解: 圖庫工具：admin.html 的「圖庫」分頁和 prompt.html 共用。圖片清單、尺寸和 Prompt 內容來自 data/themes.js 的 imageSlots()，加主題或章節會自動出現
+  提及專案檔案: index.html, data/themes.js, data/images.js, 外部或未見檔案(image-library.json)
+  函式／類別 (34): tip, drawUses, draw, preview, cutout, bounds, wrapX, seamless, splitPeople, packPeople, ways, shape, pick, store, g, kindOf, now, down, save, ask, text, shownList, tr, srcOf, put, far, run, turned, mid, row, side, canvas, named, bytes
+
+=== 五、CSS 檔案詳情 ===
+
+[css/style.css] (22.6 KB, 298 行)
+  備註: ===== 主題配色：版面相同，只換這些變數 =====
+
+=== 六、Python 工具詳情 ===
+
+[tools/make_puzzles.py] (16.4 KB, 433 行)
+  說明／開頭註解: 解謎樂園題庫產生器。雙擊「產生題庫.bat」開啟視窗，按「產生」後自動存進 data/puzzles.js。
+  特徵: CLI參數, GUI視窗, 可獨立執行(__main__)
+  標準/第三方 import: argparse, json, os, random, re, sys, threading, time, itertools, pathlib, tkinter
+  提及專案檔案: data/puzzles.js, data/lessons.js, data/themes.js
+  類別 (1): Board(__init__)
+  頂層函式 (18): bits, next_step, grade, effort_with, solutions, around, connected, random_solution, make_unique, signature, generate, themes, load, save, add, fill_plan, make_lessons, window
+
+=== 七、批次檔／腳本檔詳情 (.bat / .command) ===
+
+[tools/產生題庫.bat] (72 B, 4 行, 編碼 utf-8-sig)
+  使用工具: py
+  呼叫檔案: tools/make_puzzles.py
