@@ -235,8 +235,14 @@ body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env
 .status{display:flex;justify-content:space-between;align-items:center;max-width:var(--wide);margin:6px auto 0;font-weight:700;font-variant-numeric:tabular-nums}
 #lives{font-size:1.15rem;letter-spacing:2px}
 #lives.hit{animation:shake .35s}
-.crowd,.finale{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.crowd,.finale,.paving{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* 夜市過關的那幅畫：疊在格線和人潮上面，攤位和招牌再疊在它上面 */
+/* 打叉後露出的地面：去掉顏色、調亮、只留淡淡的紋路，不影響辨認區域顏色 */
+.paving{opacity:.2;filter:grayscale(.9) brightness(1.4)}
+.sky{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;animation:dusk 1.4s ease-out}
+/* 仙女棒的火光，過關後才有，一閃一閃 */
+.sparks{position:absolute;inset:0;z-index:1;pointer-events:none;animation:dusk 1.4s ease-out}.sparks i{position:absolute;width:calc(var(--board) / var(--n,6) * .34);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,#fffbe0 0 9%,#ffd970cc 20%,#ffae3c55 48%,#ff9a3000);animation:spark .9s steps(5) infinite alternate}
+@keyframes spark{0%{opacity:.55;scale:.75}40%{opacity:1;scale:1.05}60%{opacity:.7;scale:.85}100%{opacity:1;scale:1.15}}
 .finale{z-index:1;animation:dusk 1.4s ease-out}.finale.still{animation:none}.party .piece>*{z-index:2}
 @keyframes dusk{from{opacity:0}}
 .board{margin-top:8px}
@@ -336,15 +342,18 @@ html.playing [data-theme=market] #s-game h1{padding:0;font-size:1.75rem;letter-s
 .plate.left{left:36%;top:27%;transform-origin:calc(var(--c) * .14) calc(var(--c) * .23)}
 .plate.right{left:64%;top:27%;transform-origin:calc(var(--c) * -.14) calc(var(--c) * .23)}
 .plate.two:is(.left,.right){top:22%}
+.plate.up:is([data-k=omelet],[data-k=tofu]){top:25%}.plate.up[data-k=guava]{top:14%}
 .party .plate{box-shadow:0 0 calc(var(--c) * .1) #ffd98acc,inset 0 0 calc(var(--c) * .06) #ffe7a066}
 .plate[data-k=chicken]{--sign:#b04f17}.plate[data-k=bubbletea]{--sign:#2c66a6}.plate[data-k=omelet]{--sign:#ab322b}.plate[data-k=ice]{--sign:#1f5f9c}.plate[data-k=corn]{--sign:#a66c0e}.plate[data-k=tofu]{--sign:#643a86}.plate[data-k=guava]{--sign:#44752a}
 /* 攤位腳下的影子 */
 .cell .art{position:relative}.cell .art.shade img{position:relative}
 .cell .art.shade::before{content:"";position:absolute;left:4%;right:4%;bottom:-3%;height:34%;border-radius:50%;background:radial-gradient(closest-side,#1a102acc,#1a102a66 55%,#1a102a00)}
 .cell:has(.plate.tall) img{transform:scale(1.17);transform-origin:50% 100%}
-/* 糖葫蘆伯伯沒有攤車，影子只在腳下 */
-.cell .art:has(img[src*=tanghulu]) img{transform:scale(.88);transform-origin:50% 60%}
-.cell .art:has(img[src*=tanghulu])::before{left:6%;right:48%;bottom:8%;height:22%}.cell .art.flip:has(img[src*=tanghulu])::before{left:48%;right:6%}
+/* 糖葫蘆伯伯、棉花糖阿伯沒有棚子：大小和路人一樣，影子只在腳下 */
+.cell .art:has(img[src*=cottoncandy]) img{transform:scale(.66);transform-origin:50% 62%}
+.cell .art:has(img[src*=cottoncandy])::before{left:16%;right:16%;bottom:8%;height:20%}
+.cell .art:has(img[src*=tanghulu]) img{transform:scale(.64);transform-origin:50% 60%}
+.cell .art:has(img[src*=tanghulu])::before{left:20%;right:44%;bottom:12%;height:16%}.cell .art.flip:has(img[src*=tanghulu])::before{left:44%;right:20%}
 /* 復原、提示、重來 */
 #hint b{font:inherit}
 [data-theme=market] .actions button{position:relative;border-radius:14px}

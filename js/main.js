@@ -76,13 +76,19 @@ const clock={base:0,since:0,go(){this.since||=Date.now()},stop(){this.base=this.
 function areaOrder(k,len){let x=k*7919+17;const a=[...Array(len).keys()];for(let i=len-1;i>0;i--){x=(x*1103515245+12345)%2147483648;const j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 // 盤面 n 區各自的 [名稱, 圖示, 顏色, 棋子圖片, 棋子圖示, 打叉圖片, 區域稱呼, 代替叉的圖示, 叉畫成什麼, 招牌]
 // 夜市的區域之間沒有粗框線，只靠顏色分辨，所以不讓容易看混的顏色相鄰。數字是 items 的順序，分數越高越容易看混；1 分的是色弱時容易看混
-const NEAR={'5-7':9,'3-5':9,'3-7':9,'0-6':9,'2-7':9,'6-9':9,'1-8':4,'3-4':4,'0-1':4,'0-8':4,'1-2':2,'2-4':1,'0-9':1,'8-9':1};
-function calmOrder(k,len,regions){const touch=new Set;regions.forEach((r,y)=>r.forEach((g,x)=>{for(const h of[r[x+1],regions[y+1]?.[x]])if(h!==undefined&&h!==g)touch.add(Math.min(g,h)+'-'+Math.max(g,h))}));
+const NEAR={'5-7':9,'3-5':9,'3-7':9,'0-6':9,'2-7':9,'6-9':9,'1-8':4,'3-4':4,'0-1':4,'0-8':4,'1-2':2,'2-4':1,'0-9':1,'8-9':1,'6-10':9,'2-10':2,'0-10':1};
+// 每關用哪幾攤：從第 1 關數下來，挑目前最少出現的，所以每種攤位出現得差不多多
+function stallSet(k,n){const items=theme.items,used=items.map(()=>0),L=levelsOf(theme);let set;for(let j=1;j<=Math.min(k,L.length+1);j++){const last=j===Math.min(k,L.length+1),c=chapterOf(theme,j),m=last?n:L[j-1].size,mix=areaOrder(j,items.length),own=theme.picks?.[j]?.map(f=>items.findIndex(x=>x[3]===f)),has=(a,i)=>a?.includes(items[i][3])?1:0;
+set=own||mix.sort((a,b)=>has(c.skip,a)-has(c.skip,b)||(j%2?has(c.must,b)-has(c.must,a):0)||used[a]-used[b]).slice(0,m);set.forEach(i=>used[i]++)}return set}
+// 同一組攤位換不同的排法，挑相鄰區域顏色最不會看混的
+function calmOrder(k,set,regions){const touch=new Set;regions.forEach((r,y)=>r.forEach((g,x)=>{for(const h of[r[x+1],regions[y+1]?.[x]])if(h!==undefined&&h!==g)touch.add(Math.min(g,h)+'-'+Math.max(g,h))}));
 const pairs=[...touch].map(t=>t.split('-'));let best,low=Infinity;
-for(let i=0;i<400&&low;i++){const o=areaOrder(k+i*997,len),bad=pairs.reduce((s,[a,b])=>s+(NEAR[Math.min(o[a],o[b])+'-'+Math.max(o[a],o[b])]||0),0);if(bad<low){low=bad;best=o}}return best}
+const tryAll=set=>{for(let i=0;i<600&&low;i++){const o=areaOrder(k+i*997,set.length).map(j=>set[j]),bad=pairs.reduce((s,[a,b])=>s+(NEAR[Math.min(o[a],o[b])+'-'+Math.max(o[a],o[b])]||0),0);if(bad<low){low=bad;best=o}}};tryAll(set);
+// 怎麼排都會看混時，換掉其中一攤
+const c=chapterOf(theme,k),name=i=>theme.items[i][3];if(low>8)for(const j of theme.items.keys())if(!set.includes(j)&&!c.skip?.includes(name(j)))for(const i of set)if(low>8&&!c.must?.includes(name(i)))tryAll(set.map(x=>x===i?j:x));return best}
 function dress(k,n,c,regions){const swap=theme.swap,file=swap?c.tfile:c.file||theme.file,piece=swap?c.icon:c.piece||theme.piece;
 const pick=theme.picks?.[k]?.map(f=>theme.items.findIndex(x=>x[3]===f));
-return(pick||(theme.soft?calmOrder(k,theme.items.length,regions):areaOrder(k,theme.items.length))).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap&&!theme.draw?c.piece:'',theme.draw,theme.soft&&plate(x),theme.turn&&turns(x[3])]})}
+return(pick||(theme.soft?calmOrder(k,stallSet(k,n),regions):areaOrder(k,theme.items.length))).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap&&!theme.draw?c.piece:'',theme.draw,theme.soft&&plate(x),theme.turn&&turns(x[3])]})}
 // 攤位各方向的圖：{方向:[網址, 要不要左右翻轉]}
 function turns(f){const t=theme.turn,url=pic(theme.dir+'/'+f),own=t.face[f];if(own)return{[own]:[url,false],[own==='left'?'right':'left']:[url,true]};
 const o={down:[url,false]},side=pic(`${theme.dir}/${f}-left`,'webp');if(t.left.includes(f)){o.left=[side,false];o.right=[side,true]}if(t.up.includes(f))o.up=[pic(`${theme.dir}/${f}-up`,'webp'),false];return o}
@@ -102,7 +108,7 @@ const cells=s&&[...s.cells].map((v,i)=>v==='2'&&puzzle.solution[i/n|0]!==i%n?'0'
 const soft=!!theme.soft;$('title').textContent=`第 ${k} 關`;$('sub').hidden=!soft;$('chapter').hidden=soft;$('sub').textContent=`${c.name} ${n}×${n} ${LEVEL_NAMES[p.level]}`;$('chapter').textContent=`${c.name}${c.target?` ${verb(theme)} ${iconText(c)}${c.target}`:''}｜${n}×${n} ${LEVEL_NAMES[p.level]}`;
 $('practice-link')?.remove();const link=document.createElement('button');link.id='practice-link';link.textContent=`練 ${p.tech}`;link.setAttribute('aria-label',`這關最高技巧 ${p.tech} ${techName(p.tech)}，去練習`);link.onclick=()=>openLesson(p.tech,'game');soft?$('lives').after(link):$('chapter').append(link);
 $('kill-text').textContent=words('可打叉',c);
-done=false;clock.set(s?s.sec:0);board=createBoard($('board'),puzzle,items,onMove,cells,{auto:()=>Store.data.settings.auto});drawRun();$('msg').textContent=s?'已接續上次的盤面':'';
+done=false;clock.set(s?s.sec:0);board=createBoard($('board'),puzzle,items,onMove,cells,{level:k,scene:c.scene,auto:()=>Store.data.settings.auto});drawRun();$('msg').textContent=s?'已接續上次的盤面':'';
 const first=k===1||theme.chapters.some(x=>x.to===k-1);if(first&&!s)openIntro(c);else clock.go()}
 const howTo=c=>`點一下${words('打叉',c)}${theme.note?`，表示${theme.note}；`:'，'}快速點兩下${theme.swap?verb(theme)+c.target:`放${theme.say?.棋子||'上去'}`}。`;
 function openIntro(c){const i=theme.chapters.indexOf(c)+1;$('intro-title').textContent=`第 ${i} 章　${c.name}`;icons($('intro-icon'),c,'chapter-'+i);
