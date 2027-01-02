@@ -3,10 +3,18 @@
 const C=['#ffa53d','#a98c78','#fff08a','#82bdff','#7fe3d0','#ffc6de','#9ad152','#b896ee','#f4716b'],CN='橘色 棕色 黃色 藍色 青色 粉紅色 綠色 紫色 紅色'.split(' ');
 const make=list=>list.split(' ').map((x,i)=>{const [n,e,f]=x.split(':');return[n,e,C[i],f,CN[i]+'區']});
 window.THEMES={
-market:{dir:'market',title:'夜市喬攤位',cover:'幫每個攤位喬到好位置',win:'開市啦！',soft:true,draw:'street',note:'這格留給人走',say:{打過叉:'鋪過街道',叉錯:'鋪錯街道',打叉:'鋪街道',棋子:'攤位'},items:make('雞排:🍗:chicken 珍奶:🥤:bubbletea 蚵仔煎:🍳:omelet 剉冰:🍧:ice 撈金魚:🐟:goldfish 射氣球:🎈:balloon 烤玉米:🌽:corn 臭豆腐:🍢:tofu 糖葫蘆:🍡:tanghulu')},
+market:{dir:'market',title:'夜市喬攤位',cover:'幫每個攤位喬到好位置',win:'開市啦！',soft:true,draw:'street',note:'這格留給人走',say:{打過叉:'鋪過街道',叉錯:'鋪錯街道',打叉:'鋪街道',棋子:'攤位'},items:make('雞排:🍗:chicken 珍奶:🥤:bubbletea 蚵仔煎:🍳:omelet 剉冰:🍧:ice 撈金魚:🐟:goldfish 射氣球:🎈:balloon 烤玉米:🌽:corn 臭豆腐:🍢:tofu 糖葫蘆:🍡:tanghulu 瑪麗歐芭樂:🍈:guava')},
 police:{dir:'police',file:'police',title:'警察抓小偷',cover:'跟著腳印，抓出躲起來的壞蛋',win:'小偷全落網！',piece:'👮',draw:'steps',note:'這格查過了',say:{打過叉:'標過腳印',叉錯:'標錯腳印',打叉:'標腳印'},swap:true,anyPiece:'壞蛋',items:make('銀行:🏦:bank 學校:🏫:school 醫院:🏥:hospital 超商:🏪:store 車站:🚉:station 博物館:🏛️:museum 旅館:🏨:hotel 工廠:🏭:factory 樂園:🎡:park')},
 garden:{dir:'garden',title:'種植植物',cover:'每塊田都種下一株',win:'大豐收！',draw:'grass',note:'這格不種',say:{打過叉:'鋪過小草',叉錯:'鋪錯小草',打叉:'鋪小草',棋子:'植物'},items:make('向日葵:🌻:sunflower 鬱金香:🌷:tulip 仙人掌:🌵:cactus 番茄:🍅:tomato 胡蘿蔔:🥕:carrot 草莓:🍓:strawberry 玉米:🌽:corn 香菇:🍄:mushroom 松樹:🌲:pine')},
 mine:{dir:'mine',file:'pickaxe',title:'挖金礦',cover:'換上更強的工具，挖出地底寶藏',win:'挖到寶藏了！',piece:'⛏️',verb:'挖',lost:'礦坑塌了！',swap:true,note:'這格找過了',anyMark:'放工具',anyPiece:'礦物',items:make('礦車:🛒:cart 油燈:💡:lamp 鐵軌:🚂:rail 木架:🚪:beam 水桶:🗑️:bucket 炸藥:💣:dynamite 石堆:🗿:rocks 洞口:🌑:tunnel 工寮:🏠:hut')}};
+// 夜市用自己的柔和配色，順序和 items 相同：[顏色, 區域稱呼]
+'#e39a5c:橘色 #94705a:棕色 #d795b0:粉紅色 #7f9fc4:藍色 #74bdb2:青色 #525f93:深藍色 #ecd486:黃色 #9d83c2:紫色 #c25a4c:紅色 #93b067:綠色'.split(' ').forEach((x,i)=>{const[c,n]=x.split(':'),m=THEMES.market.items[i];m[2]=c;m[4]=n+'區'});
+// 招牌位置：一般放在棚頂中間；low 放在下面，flat（在地上、沒有棚子）貼著上緣，才不會蓋住主角
+THEMES.market.low=['tanghulu'];THEMES.market.flat=['goldfish','balloon'];
+// 比較瘦高的攤位，在盤面上放大一點
+THEMES.market.tall=['chicken','bubbletea','omelet','ice','guava'];
+// 指定某一關用哪幾攤，依區域編號排列；沒寫的關卡自動搭配
+THEMES.market.picks={1:'chicken tanghulu ice guava omelet'.split(' ')};
 // 關卡章節：to 到第幾關為止（最後一章包含之後新增的關卡）。
 // piece／file 棋子圖示與圖片檔名、target／icon 要抓或要挖的對象、tfile 它的圖片檔名，沒寫就用主題原本的
 // 主題的 verb 是「抓」以外的動詞，lost 是命用完時的標題
@@ -75,7 +83,8 @@ goldfish:['戴眼鏡的阿公','a grandfather with round glasses holding a paper
 balloon:['戴鴨舌帽的女生','a young woman with a baseball cap, a board full of big round colorful balloons with one toy dart, yellow awning'],
 corn:['留小鬍子的大叔','a tanned man with a moustache holding a sauce brush, one giant grilled corn on the cob on a small charcoal grill, green awning'],
 tofu:['燙捲髮的阿姨','a middle-aged woman with short permed hair and an apron, a giant plate of golden fried tofu cubes with pickled cabbage, purple awning'],
-tanghulu:['圍紅圍巾的年輕人','a slim young man with a red scarf, a straw stand holding three giant shiny red candied fruit skewers, red awning with gold trim']};
+tanghulu:['圍紅圍巾的年輕人','a slim young man with a red scarf, a straw stand holding three giant shiny red candied fruit skewers, red awning with gold trim'],
+guava:['戴草帽的大鬍子伯伯','an old man with a white beard, a straw hat and a brown apron cutting a guava, a big pile of whole green guavas, a few cut ones, bagged slices and small boxes of plum powder on the counter, green and white striped awning']};
 THEMES.market.art=true;
 // 單關專用的圖：整張路面地圖和一張人物，之後切成一格一格用。先試第 1 關。
 // 路線圖不能畫出攤位的位置，不然等於公布答案，所以每一格都有路，任何一格都放得下攤位。cells 是盤面格數，guide 是給 AI 對位置的路線參考圖

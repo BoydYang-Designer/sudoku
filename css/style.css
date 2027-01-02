@@ -1,7 +1,7 @@
 /* ===== 主題配色：版面相同，只換這些變數 ===== */
 :root,[data-theme=market]{
-  --bg1:#1b1438;--bg2:#4a1f45;--sign:#d7342f;--sign-edge:#8e1d1b;--sign-ink:#fff4dc;--bulb:#ffd966;
-  --main:#ffc93c;--main-edge:#b97f0c;--main-ink:#3a1d0c;--card:#fff4dc;--card-ink:#3a1d0c;--ink:#fff4dc;--frame:#d7342f;
+  --bg1:#262a3b;--bg2:#262a3b;--sign:#8a5330;--sign-edge:#5b331b;--sign-ink:#fff0d2;--bulb:#d99c5c;
+  --main:#f7c548;--main-edge:#a8701c;--main-ink:#4a2a14;--card:#f6e6c6;--card-ink:#4a2a14;--ink:#fff0d2;--frame:#b0743f;
   /* 燈籠串 */
   --top:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='62'%3E%3Cpath d='M0 4Q60 22 120 4' fill='none' stroke='%23c9a27e' stroke-width='2'/%3E%3Cpath d='M60 13v7' stroke='%23c9a27e' stroke-width='2'/%3E%3Cellipse cx='60' cy='36' rx='17' ry='15' fill='%23e5483b'/%3E%3Cellipse cx='60' cy='36' rx='7' ry='15' fill='none' stroke='%23ffb347' stroke-width='1.5'/%3E%3Cpath d='M51 20h18v4H51zM51 49h18v4H51z' fill='%23ffc93c'/%3E%3Cpath d='M60 53v8' stroke='%23ffc93c' stroke-width='3'/%3E%3C/svg%3E");
   /* 攤棚 */
@@ -142,7 +142,9 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 .cell.h-place,.cell.h-fix{animation:blink .8s ease-in-out 3}
 .cell:focus-visible{outline-offset:-5px;outline-color:#111}
 /* 只有放棋子才彈一下；打叉很頻繁，每次都跑動畫手機會卡 */
-.cell.piece.pop{animation:pop .18s ease-out}.cell.piece.pop.b{animation-name:pop2}
+.cell .art{display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;pointer-events:none}
+/* 只彈格子裡的圖，不彈整格；整格縮小會露出後面的底，看起來像一圈黑框 */
+.cell.piece.pop>:not(.zone){animation:pop .18s ease-out}.cell.piece.pop.b>:not(.zone){animation-name:pop2}
 .msg{min-height:3em;max-width:var(--wide);margin:12px auto 4px;font-weight:700;line-height:1.5}
 .actions{flex-wrap:nowrap;max-width:var(--wide);margin:0 auto}
 .actions button{flex:1;min-height:52px;font-size:1.1rem}
@@ -184,8 +186,8 @@ header h1{font-size:clamp(1rem,4.6vw,1.5rem);padding:4px 8px;white-space:nowrap}
 #confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall 2.4s ease-in forwards}
 
-@keyframes pop{from{transform:scale(.8)}60%{transform:scale(1.08)}}
-@keyframes pop2{from{transform:scale(.8)}60%{transform:scale(1.08)}}
+@keyframes pop{from{scale:.8}60%{scale:1.08}}
+@keyframes pop2{from{scale:.8}60%{scale:1.08}}
 @keyframes shake2{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 @keyframes blink{50%{filter:brightness(1.35)}}
 @keyframes rise{from{transform:translateY(24px);opacity:0}}
@@ -232,7 +234,10 @@ body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env
 .status{display:flex;justify-content:space-between;align-items:center;max-width:var(--wide);margin:6px auto 0;font-weight:700;font-variant-numeric:tabular-nums}
 #lives{font-size:1.15rem;letter-spacing:2px}
 #lives.hit{animation:shake .35s}
-.crowd{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.crowd,.finale{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* 夜市過關的那幅畫：疊在格線和人潮上面，攤位和招牌再疊在它上面 */
+.finale{z-index:1;animation:dusk 1.4s ease-out}.finale.still{animation:none}.party .piece>*{z-index:2}
+@keyframes dusk{from{opacity:0}}
 .board{margin-top:8px}
 .cell.miss.b{animation-name:shake2}
 .cell.miss{animation:shake .35s;box-shadow:inset 0 0 0 4px #e00}
@@ -296,3 +301,53 @@ html.playing .board{contain:layout paint}
 body.scene #scene{display:block}
 body.scene::before,body.scene::after{display:none}
 body.scene :is(#chapter,.status,.msg,#s-practice>p){text-shadow:0 1px 2px #000,0 0 6px #000}
+
+/* ===== 夜市的木頭招牌、按鈕和空拍地面 ===== */
+/* 背景：深色小方磚，左右幾圈燈籠暖光 */
+body[data-theme=market]{background:#242839}
+body[data-theme=market]::before{inset:0;height:auto;background:url(../images/market/side-left.webp) 0 0/auto 100% no-repeat,url(../images/market/side-right.webp) 100% 0/auto 100% no-repeat,radial-gradient(34vmax 22vmax at 0 2%,#c4703a80,#0000),radial-gradient(30vmax 20vmax at 100% 0,#c4703a70,#0000),radial-gradient(20vmax 26vmax at 0 62%,#c4703a5c,#0000),radial-gradient(20vmax 26vmax at 100% 50%,#c4703a5c,#0000),radial-gradient(40vmax 16vmax at 50% 104%,#c4703a66,#0000),
+  repeating-linear-gradient(#0005 0 1px,#0000 1px 38px),repeating-linear-gradient(90deg,#0005 0 1px,#0000 1px 38px),#242839}
+body[data-theme=market]::after{display:none}
+html.playing body[data-theme=market]{padding-top:max(16px,env(safe-area-inset-top),min(90px,(100vh - 100vw - 300px)*.4))!important}
+[data-theme=market] .sign{padding:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23a8683c'/%3E%3Cstop offset='1' stop-color='%237c4827'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 16H34Q62 3 100 3T166 16H192Q196 16 196 23V70Q196 77 190 77H10Q4 77 4 70V23Q4 16 8 16Z' fill='url(%23g)' stroke='%23d49a5f' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3Cg stroke='%235b331b' stroke-opacity='.28' fill='none' vector-effect='non-scaling-stroke'%3E%3Cpath d='M12 28Q70 22 110 29T188 26M12 42Q50 47 100 41T188 45M12 58Q80 53 120 59T188 56M14 69Q70 72 186 68'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%;border-radius:0;box-shadow:none;filter:drop-shadow(0 4px 5px #0008)}
+[data-theme=market] .sign h1{background:none;text-shadow:0 2px 2px #0009;padding:22px 24px 10px}
+[data-theme=market] .hero h1{padding:44px 30px 24px}
+html.playing [data-theme=market] #s-game .sign{flex:1;max-width:250px;padding:20px 10px 12px;line-height:1.2}
+html.playing [data-theme=market] #s-game h1{padding:0;font-size:1.75rem;letter-spacing:.04em}
+#sub{display:block;font-size:.8rem;font-weight:700;color:#f0cf9f;opacity:.85;white-space:nowrap}
+[data-theme=market] button:not(.cell):not(.primary):not(.danger){box-shadow:inset 0 0 0 2px #b98750,inset 0 2px 0 3px #fff6,0 4px 0 #6b4022}
+[data-theme=market] button.primary{box-shadow:inset 0 0 0 2px #c58a22,inset 0 2px 0 3px #fff6,0 4px 0 var(--main-edge)}
+/* 左右兩顆圓木鈕：字藏起來，只給螢幕報讀用 */
+[data-theme=market] :is(#back,#to-levels):not(:disabled){flex:none;width:48px;height:48px;min-height:0!important;padding:0!important;border-radius:50%;font-size:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff0d2' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14M5 12h14M5 17h14'/%3E%3C/svg%3E") center/26px no-repeat,radial-gradient(circle at 50% 30%,#a8683c,#754324);box-shadow:inset 0 0 0 3px #d49a5f,inset 0 0 0 5px #5b331b,0 4px 6px #0007}
+[data-theme=market] #to-levels:not(:disabled){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff0d2'%3E%3Cpath d='M5 4h5q1 0 1 1v5q0 1-1 1H5q-1 0-1-1V5q0-1 1-1zM14 4h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1V5q0-1 1-1zM5 13h5q1 0 1 1v5q0 1-1 1H5q-1 0-1-1v-5q0-1 1-1zM14 13h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1v-5q0-1 1-1z'/%3E%3C/svg%3E"),radial-gradient(circle at 50% 30%,#a8683c,#754324)}
+/* 命、練習、時間：三塊小木牌 */
+[data-theme=market] .status{margin-top:10px;gap:8px}
+[data-theme=market] .status>*{display:flex;align-items:center;justify-content:center;height:38px;min-height:0;padding:0 12px;border-radius:19px;background:linear-gradient(#4b2d1b,#38200f);color:#fff0d2;white-space:nowrap}
+[data-theme=market] .status>*,[data-theme=market] .status>button:not(.cell):not(.primary){box-shadow:inset 0 0 0 2px #b98750,0 3px 5px #0006}
+[data-theme=market] :is(#lives,#timer){flex:1}
+#practice-link{font-size:.85rem}
+/* 盤面：木框、淡色細格線 */
+[data-theme=market] .board{border:6px solid #b0743f;outline:2px solid #e2b274;outline-offset:-2px;border-radius:12px;box-shadow:0 0 0 2px #5b331b,0 10px 22px #0008}
+[data-theme=market] .cell{border-color:#fff6}
+/* 攤位招牌：使用者畫的空白木牌，字由程式寫。--c 是一格的寬度 */
+.plate{--c:calc(var(--board) / var(--n,6));position:absolute!important;left:50%;top:8%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;width:calc(var(--c) * .76);height:calc(var(--c) * .323);padding-bottom:calc(var(--c) * .015);background:url(../images/market/sign-1.webp) 50%/100% 100% no-repeat;color:#fff3d6;font-size:calc(var(--c) * .2);font-weight:800;line-height:1.05;text-align:center;white-space:pre;transform-origin:0 calc(var(--c) * .42);text-shadow:0 .05em 0 #3b1d0c,0 0 .12em #3b1d0c;filter:drop-shadow(0 1px 1px #0006);pointer-events:none}
+.plate.two{width:calc(var(--c) * .66);height:calc(var(--c) * .446);background-image:url(../images/market/sign-2.webp);font-size:calc(var(--c) * .165)}
+.plate.low{top:auto;bottom:0;transform-origin:0 calc(var(--c) * -.2);width:calc(var(--c) * .7);height:calc(var(--c) * .297);font-size:calc(var(--c) * .185)}
+.plate.flat{top:0}
+.cell:has(.plate.tall) img{transform:scale(1.17);transform-origin:50% 100%}
+/* 糖葫蘆伯伯沒有攤車，大小和街上的人差不多，才像同一條街上的人 */
+.cell:has(.plate.low) img{transform:scale(.7);transform-origin:50% 0}
+/* 復原、提示、重來 */
+#hint b{font:inherit}
+[data-theme=market] .actions button{position:relative;border-radius:14px}
+[data-theme=market] #s-game .actions button{min-height:56px;font-size:1.2rem;white-space:nowrap}
+[data-theme=market] #s-game .actions button::before{content:"";display:inline-block;width:1.15em;height:1.15em;margin-right:.3em;vertical-align:-.2em;background:center/contain no-repeat}
+[data-theme=market] #undo::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a2a14' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9'/%3E%3C/svg%3E")!important}
+[data-theme=market] #hint::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a2a14' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M8.500 15Q6 13 6 9.500a6 6 0 0 1 12 0q0 3.500-2.500 5.500z'/%3E%3C/svg%3E")!important}
+[data-theme=market] #reset::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a2a14' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 5v5h-5M19 10a7.500 7.500 0 1 0 .5 4'/%3E%3C/svg%3E")!important}
+[data-theme=market] #hint b{position:absolute;top:-10px;right:-4px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#8a5330;color:#fff0d2;font-size:.95rem;line-height:1;box-shadow:inset 0 0 0 2px #e2b274,0 2px 3px #0006}
+@media (max-height:620px),(orientation:landscape) and (max-height:500px){
+  html.playing [data-theme=market] #s-game .sign{padding:12px 8px 6px}html.playing [data-theme=market] #s-game h1{font-size:1.15rem}#sub{font-size:.68rem}
+  html.playing body[data-theme=market]{padding-top:8px!important}[data-theme=market] .status{margin-top:5px}[data-theme=market] .status>*{height:30px}
+  [data-theme=market] :is(#back,#to-levels):not(:disabled){width:42px;height:42px}[data-theme=market] #s-game .actions button{min-height:44px;font-size:1.05rem}
+}

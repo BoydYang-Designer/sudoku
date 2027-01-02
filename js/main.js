@@ -74,14 +74,17 @@ const time=s=>s<60?`${s} 秒`:`${s/60|0}:${String(s%60).padStart(2,'0')}`;
 const clock={base:0,since:0,go(){this.since||=Date.now()},stop(){this.base=this.ms();this.since=0},ms(){return this.base+(this.since?Date.now()-this.since:0)},set(sec){this.base=sec*1000;this.since=0},sec(){return Math.round(this.ms()/1000)}};
 // 每關固定的區域顏色順序，重玩時不會變
 function areaOrder(k,len){let x=k*7919+17;const a=[...Array(len).keys()];for(let i=len-1;i>0;i--){x=(x*1103515245+12345)%2147483648;const j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-// 盤面 n 區各自的 [名稱, 圖示, 顏色, 棋子圖片, 棋子圖示, 打叉圖片, 區域稱呼, 代替叉的圖示, 叉畫成什麼]
-// 夜市的區域之間沒有粗框線，只靠顏色分辨，所以不讓容易看混的顏色相鄰。數字是 items 的順序：前 5 組一般人就容易看混，後 3 組是色弱時容易看混
-const NEAR={'1-5':9,'2-6':9,'3-7':9,'0-2':9,'5-7':9,'4-5':1,'0-6':1,'1-8':1};
+// 盤面 n 區各自的 [名稱, 圖示, 顏色, 棋子圖片, 棋子圖示, 打叉圖片, 區域稱呼, 代替叉的圖示, 叉畫成什麼, 招牌]
+// 夜市的區域之間沒有粗框線，只靠顏色分辨，所以不讓容易看混的顏色相鄰。數字是 items 的順序，分數越高越容易看混；1 分的是色弱時容易看混
+const NEAR={'5-7':9,'3-5':9,'3-7':9,'0-6':9,'2-7':9,'6-9':9,'1-8':4,'3-4':4,'0-1':4,'0-8':4,'1-2':2,'2-4':1,'0-9':1,'8-9':1};
 function calmOrder(k,len,regions){const touch=new Set;regions.forEach((r,y)=>r.forEach((g,x)=>{for(const h of[r[x+1],regions[y+1]?.[x]])if(h!==undefined&&h!==g)touch.add(Math.min(g,h)+'-'+Math.max(g,h))}));
 const pairs=[...touch].map(t=>t.split('-'));let best,low=Infinity;
 for(let i=0;i<400&&low;i++){const o=areaOrder(k+i*997,len),bad=pairs.reduce((s,[a,b])=>s+(NEAR[Math.min(o[a],o[b])+'-'+Math.max(o[a],o[b])]||0),0);if(bad<low){low=bad;best=o}}return best}
 function dress(k,n,c,regions){const swap=theme.swap,file=swap?c.tfile:c.file||theme.file,piece=swap?c.icon:c.piece||theme.piece;
-return(theme.soft?calmOrder(k,theme.items.length,regions):areaOrder(k,theme.items.length)).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap&&!theme.draw?c.piece:'',theme.draw]})}
+const pick=theme.picks?.[k]?.map(f=>theme.items.findIndex(x=>x[3]===f));
+return(pick||(theme.soft?calmOrder(k,theme.items.length,regions):areaOrder(k,theme.items.length))).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap&&!theme.draw?c.piece:'',theme.draw,theme.soft&&plate(x)]})}
+// 攤位招牌：[文字, 樣式]。超過 3 個字分兩行
+const plate=x=>[x[0].length>3?x[0].slice(0,3)+'\n'+x[0].slice(3):x[0],'plate'+(x[0].length>3?' two':'')+(theme.low.includes(x[3])?' low':'')+(theme.flat.includes(x[3])?' flat':'')+(theme.tall.includes(x[3])?' tall':'')];
 const saveKey=()=>puzzle.regions.flat().join('');
 function saveGame(){if(!board||done||$('s-game').hidden)return;const S=Store.theme(theme.dir).saves,cells=board.dump();
 if(/[^0]/.test(cells)||run.lives<RULES.lives||run.hints<RULES.hints)S[level]={key:saveKey(),cells,sec:clock.sec(),...run};else delete S[level];Store.save()}
@@ -92,8 +95,9 @@ const c=chapterOf(theme,k),n=p.size;items=dress(k,n,c,puzzle.regions);
 let s=Store.theme(theme.dir).saves[k];if(s&&(s.key!==saveKey()||s.cells.length!==n*n))s=null;
 // 舊紀錄裡放錯的棋子直接拿掉，不扣命
 const cells=s&&[...s.cells].map((v,i)=>v==='2'&&puzzle.solution[i/n|0]!==i%n?'0':v).join('');run=Store.run(s);
-$('title').textContent=`第 ${k} 關`;$('chapter').textContent=`${c.name}${c.target?` ${verb(theme)} ${iconText(c)}${c.target}`:''}｜${n}×${n} ${LEVEL_NAMES[p.level]}`;
-const link=document.createElement('button');link.textContent=`練 ${p.tech}`;link.setAttribute('aria-label',`這關最高技巧 ${p.tech} ${techName(p.tech)}，去練習`);link.onclick=()=>openLesson(p.tech,'game');$('chapter').append(link);
+// 夜市的關卡說明寫在招牌上，「練 T2」放在命和時間中間
+const soft=!!theme.soft;$('title').textContent=`第 ${k} 關`;$('sub').hidden=!soft;$('chapter').hidden=soft;$('sub').textContent=`${c.name} ${n}×${n} ${LEVEL_NAMES[p.level]}`;$('chapter').textContent=`${c.name}${c.target?` ${verb(theme)} ${iconText(c)}${c.target}`:''}｜${n}×${n} ${LEVEL_NAMES[p.level]}`;
+$('practice-link')?.remove();const link=document.createElement('button');link.id='practice-link';link.textContent=`練 ${p.tech}`;link.setAttribute('aria-label',`這關最高技巧 ${p.tech} ${techName(p.tech)}，去練習`);link.onclick=()=>openLesson(p.tech,'game');soft?$('lives').after(link):$('chapter').append(link);
 $('kill-text').textContent=words('可打叉',c);
 done=false;clock.set(s?s.sec:0);board=createBoard($('board'),puzzle,items,onMove,cells,{auto:()=>Store.data.settings.auto});drawRun();$('msg').textContent=s?'已接續上次的盤面':'';
 const first=k===1||theme.chapters.some(x=>x.to===k-1);if(first&&!s)openIntro(c);else clock.go()}
@@ -110,16 +114,18 @@ if(what==='error'){run.lives--;drawRun(true);if(!run.lives)return gameOver();$('
 if(!win)return later(saveGame);if(done)return;
 saveJob=null;clock.stop();done=true;const s=clock.sec(),result={...run,sec:s,target:targetOf(levelsOf(theme)[level-1])},got=BADGES.filter(b=>b.ok(result)).map(b=>b.id);
 const isNew=level>Store.theme(theme.dir).cleared,best=Store.clear(theme.dir,level,s,got);drawRun();
-$('msg').textContent=`過關！用時 ${time(s)}，最佳 ${time(best)}`;winTimer=setTimeout(openWin,600,s,best,isNew,got)}
+$('msg').textContent=`過關！用時 ${time(s)}，最佳 ${time(best)}`;const born=performance.now();showWin=()=>{if(performance.now()-born<500)return;/* 放最後一攤的那一下不算 */clearTimeout(winTimer);openWin(s,best,isNew,got)};const calm=$('board').classList.contains('party');$('view').textContent=calm?'看夜市':'看盤面';winTimer=setTimeout(showWin,calm?RULES.party:600)}
+// 過關後點盤面：不等了，直接看結果；看完夜市也用同一個動作回來
+let showWin=null;$('board').addEventListener('click',()=>{if(done&&showWin&&$('board').classList.contains('party'))showWin()});
 // 命用完：這關從頭來，命和提示補滿
 function gameOver(){saveJob=null;clock.stop();done=true;board.lock();delete Store.theme(theme.dir).saves[level];Store.save();const c=chapterOf(theme,level),p=levelsOf(theme)[level-1];
 put($('over-icon'),theme.art?pic(theme.dir+'/lose'):c.tfile&&pic(theme.dir+'/'+c.tfile),c.icon||'💔','');$('over-title').textContent=theme.lost||c.target?theme.lost||`${c.target}跑掉了！`:'命用完了';$('over-text').textContent=`第 ${level} 關重新開始，命和提示都會補滿。`;
 $('over-practice').textContent=`練 ${p.tech}`;$('over-practice').onclick=()=>openLesson(p.tech,'game');winTimer=setTimeout(openModal,600,'over','retry')}
 function restart(){closeModals();board.reset();run=Store.run();done=false;clock.set(0);clock.go();$('msg').textContent='';drawRun();saveGame()}
 function drawRun(hit){$('lives').textContent='❤️'.repeat(run.lives)+'🖤'.repeat(RULES.lives-run.lives);$('lives').setAttribute('aria-label',`剩 ${run.lives} 條命`);$('lives').classList.remove('hit');if(hit){void $('lives').offsetWidth;$('lives').classList.add('hit')}
-$('hint').textContent=`提示 ${run.hints}`;drawTimer()}
+$('hint').innerHTML=`提示 <b>${run.hints}</b>`;drawTimer()}
 const mmss=s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`;
-function drawTimer(){if($('s-game').hidden||!level)return;const t=targetOf(levelsOf(theme)[level-1]),s=clock.sec(),text=`⏱ ${mmss(s)}${s<=t?`　⚡ ${mmss(t)} 內`:''}`;if($('timer').textContent!==text)$('timer').textContent=text}
+function drawTimer(){if($('s-game').hidden||!level)return;const t=targetOf(levelsOf(theme)[level-1]),s=clock.sec(),text=theme.soft?`${mmss(s)}${s<=t?`　${mmss(t)} 內`:''}`:`⏱ ${mmss(s)}${s<=t?`　⚡ ${mmss(t)} 內`:''}`;if($('timer').textContent!==text)$('timer').textContent=text}
 setInterval(drawTimer,500);
 // 提示：第一次只說技巧和要看哪裡，同一步再按一次才標出答案，合計扣一次。檢查放錯、叉錯不扣
 let tip='';
@@ -143,7 +149,7 @@ $('gear').onclick=()=>{toggleSettings($('settings').hidden);info()};
 $('local').onclick=()=>{show('theme');info()};$('home').onclick=()=>show('login');$('list').onclick=()=>show('levels');
 $('levels-back').onclick=$('back').onclick=()=>show('theme');$('to-levels').onclick=$('win-levels').onclick=()=>show('levels');
 $('go').onclick=()=>{const k=Store.theme(theme.dir).cleared+1;k>levelsOf(theme).length?show('levels'):play(k)};
-$('next').onclick=()=>level>=levelsOf(theme).length?show('levels'):play(level+1);$('view').onclick=closeModals;
+$('next').onclick=()=>level>=levelsOf(theme).length?show('levels'):play(level+1);$('view').onclick=()=>{closeModals();if($('board').classList.contains('party'))$('msg').textContent='點一下盤面，回到過關結果。'};
 $('intro-go').onclick=()=>{closeModals();clock.go()};
 $('undo').onclick=()=>{if(done)return;board.undo();$('msg').textContent='';saveGame()};
 
