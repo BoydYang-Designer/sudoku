@@ -238,13 +238,17 @@ body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env
 .crowd,.finale,.paving{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* 夜市過關的那幅畫：疊在格線和人潮上面，攤位和招牌再疊在它上面 */
 /* 打過叉的格子被夜景蓋住，有提示或放錯的標記時，那一格要疊到夜景上面 */
-.night .cell.mark:is(.h-focus,.h-kill,.h-fix,.h-place,.bad,.miss,:focus-visible,:has(>.zone)){z-index:1;background-color:#0000!important}.night .cell.mark.lit::before{display:none}
+.night:not(.party) .cell:is(.mark,.piece):is(.h-focus,.h-kill,.h-fix,.h-place,.bad,.miss,:focus-visible,:has(>.zone)){z-index:2;background-color:#0000!important}.night .cell.mark.lit::before{display:none}
 .night .cell.mark.h-kill{background-image:repeating-linear-gradient(45deg,#fff9 0 4px,#0000 4px 10px)}.night .cell.mark.h-focus:not(.piece)::after{background:#fff}.night .cell.mark:focus-visible{outline-color:#fff}
-.sky{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;animation:dusk 1.4s ease-out}
+/* 攤位沒有底色，直接站在和打叉格子一樣的地面上。由下到上：地面、攤位的暖光、人潮、攤位；棚子可以超出格子。--dx、--dy、--k 由 js/board.js 的 standIn 設定 */
+.night .crowd{z-index:1}.night .cell.piece{overflow:visible}
+.night .cell.piece::before{inset:-32%;z-index:1;border-radius:50%;box-shadow:none;background:radial-gradient(closest-side,#fff0bce6,#ffe3979e 48%,#ffd67a40 76%,#ffd67a00)}
+.night .cell.piece>:is(.art,.plate){--u:calc(var(--board) / var(--n,6));translate:calc(var(--u) * var(--dx,0)) calc(var(--u) * var(--dy,0));scale:var(--k,1)}
+.sky{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;animation:dusk 1.4s ease-out}
 /* 仙女棒的火光，過關後才有，一閃一閃 */
 .sparks{position:absolute;inset:0;z-index:1;pointer-events:none;animation:dusk 1.4s ease-out}.sparks i{position:absolute;width:calc(var(--board) / var(--n,6) * .34);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,#fffbe0 0 9%,#ffd970cc 20%,#ffae3c55 48%,#ff9a3000);animation:spark .9s steps(5) infinite alternate}
 @keyframes spark{0%{opacity:.55;scale:.75}40%{opacity:1;scale:1.05}60%{opacity:.7;scale:.85}100%{opacity:1;scale:1.15}}
-.finale{z-index:1;animation:dusk 1.4s ease-out}.finale.still{animation:none}.party .piece>*{z-index:2}
+.finale{z-index:1;animation:dusk 1.4s ease-out}.finale.still{animation:none}.party .piece>*{z-index:2}.night .cell.piece>*{z-index:3}
 @keyframes dusk{from{opacity:0}}
 .board{margin-top:8px}
 .cell.miss.b{animation-name:shake2}
