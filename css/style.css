@@ -237,8 +237,9 @@ body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env
 #lives.hit{animation:shake .35s}
 .crowd,.finale,.paving{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* 夜市過關的那幅畫：疊在格線和人潮上面，攤位和招牌再疊在它上面 */
-/* 打叉後露出的地面：去掉顏色、調亮、只留淡淡的紋路，不影響辨認區域顏色 */
-.paving{opacity:.2;filter:grayscale(.9) brightness(1.4)}
+/* 打過叉的格子被夜景蓋住，有提示或放錯的標記時，那一格要疊到夜景上面 */
+.night .cell.mark:is(.h-focus,.h-kill,.h-fix,.h-place,.bad,.miss,:focus-visible,:has(>.zone)){z-index:1;background-color:#0000!important}.night .cell.mark.lit::before{display:none}
+.night .cell.mark.h-kill{background-image:repeating-linear-gradient(45deg,#fff9 0 4px,#0000 4px 10px)}.night .cell.mark.h-focus:not(.piece)::after{background:#fff}.night .cell.mark:focus-visible{outline-color:#fff}
 .sky{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;animation:dusk 1.4s ease-out}
 /* 仙女棒的火光，過關後才有，一閃一閃 */
 .sparks{position:absolute;inset:0;z-index:1;pointer-events:none;animation:dusk 1.4s ease-out}.sparks i{position:absolute;width:calc(var(--board) / var(--n,6) * .34);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,#fffbe0 0 9%,#ffd970cc 20%,#ffae3c55 48%,#ff9a3000);animation:spark .9s steps(5) infinite alternate}
@@ -344,7 +345,7 @@ html.playing [data-theme=market] #s-game h1{padding:0;font-size:1.75rem;letter-s
 .plate.two:is(.left,.right){top:22%}
 .plate.up:is([data-k=omelet],[data-k=tofu]){top:25%}.plate.up[data-k=guava]{top:14%}
 .party .plate{box-shadow:0 0 calc(var(--c) * .1) #ffd98acc,inset 0 0 calc(var(--c) * .06) #ffe7a066}
-.plate[data-k=chicken]{--sign:#b04f17}.plate[data-k=bubbletea]{--sign:#2c66a6}.plate[data-k=omelet]{--sign:#ab322b}.plate[data-k=ice]{--sign:#1f5f9c}.plate[data-k=corn]{--sign:#a66c0e}.plate[data-k=tofu]{--sign:#643a86}.plate[data-k=guava]{--sign:#44752a}
+.plate[data-k=chicken]{--sign:#b04f17}.plate[data-k=bubbletea]{--sign:#6e4629}.plate[data-k=omelet]{--sign:#b0527a}.plate[data-k=ice]{--sign:#1f5f9c}.plate[data-k=corn]{--sign:#a66c0e}.plate[data-k=tofu]{--sign:#643a86}.plate[data-k=guava]{--sign:#44752a}
 /* 攤位腳下的影子 */
 .cell .art{position:relative}.cell .art.shade img{position:relative}
 .cell .art.shade::before{content:"";position:absolute;left:4%;right:4%;bottom:-3%;height:34%;border-radius:50%;background:radial-gradient(closest-side,#1a102acc,#1a102a66 55%,#1a102a00)}
