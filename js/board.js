@@ -37,35 +37,56 @@ const SIZE='87,87 131,96 123,108 132,98 132,101 66,95 124,85 71,110 116,97 89,13
 // 攤位（或藝人）在旁邊的格子，那一格的人要面向它：[橫移, 直移, 朝向, 翻轉]
 const SIDES=[[-1,0,'u',false],[0,1,'r',false],[1,0,'d',false],[0,-1,'r',true]];
 const faceTo=(at,r,c)=>{for(const[i,[a,d,to,flip]]of SIDES.entries())if(at(r+a,c+d))return{k:FACE[to]+(Math.floor(rnd(r+a,c+d,7)*3)+i)%3,flip,a,d}};
+// PROP 是打叉時改放背景物（花台、桌椅）的機會。隨機決定，和答案無關；過關後會留在原位
+const PROP=.14;
 // 玩的時候：打叉的格子站一組人，攤位旁邊約七成的人面向攤位。picked 記住每格是哪一組，加減別格時不會換人
 // 路燈、垃圾桶、人孔蓋等雜物會干擾解題，玩的時候不放，過關後才出現
-function mingle(state,picked){const n=state.length,at=(r,c)=>state[r]?.[c]===2,used=Array(WALK).fill(0),all=[];for(const[k,p]of picked)if(state[k/n|0][k%n]===1)used[p.k]++;else picked.delete(k);
-for(let r=0;r<n;r++)for(let c=0;c<n;c++){if(state[r][c]!==1)continue;const i=r*n+c;if(!picked.has(i)){const near=new Set;for(let a=-1;a<2;a++)for(let d=-1;d<2;d++)if(c+d>=0&&c+d<n&&picked.has(i+a*n+d))near.add(picked.get(i+a*n+d).k);
+function mingle(state,picked){const n=state.length,at=(r,c)=>state[r]?.[c]===2,used=Array(WALK).fill(0),all=[];for(const[k,p]of picked)if(state[k/n|0][k%n]!==1)picked.delete(k);else if(p.k<WALK)used[p.k]++;
+for(let r=0;r<n;r++)for(let c=0;c<n;c++){if(state[r][c]!==1)continue;const i=r*n+c;if(!picked.has(i)){const near=new Set;if(Math.random()<PROP&&[...picked].filter(([,p])=>p.k>=WALK).length<Math.ceil(n/2)&&![...picked].some(([j,p])=>p.k>=WALK&&Math.hypot((j/n|0)-r,j%n-c)<2.3)){picked.set(i,{k:BIG[Math.random()*2|0],flip:Math.random()<.5,dx:0,dy:0});all.push({x:c+.5,y:r+.5,k:picked.get(i).k,flip:picked.get(i).flip});continue}
+for(let a=-1;a<2;a++)for(let d=-1;d<2;d++)if(c+d>=0&&c+d<n&&picked.has(i+a*n+d))near.add(picked.get(i+a*n+d).k);
 const k=used.map((u,j)=>[u+(near.has(j)?50:0)+Math.random()*.9,j]).sort((a,b)=>a[0]-b[0])[0][1];used[k]++;picked.set(i,{k,flip:Math.random()<.5,turn:Math.random()<.7,dx:(Math.random()-.5)*.2,dy:(Math.random()-.5)*.16})}
 const p=picked.get(i),f=p.turn&&faceTo(at,r,c);all.push(f?{x:c+.5+f.d*.12,y:r+.5+f.a*.1,k:f.k,flip:f.flip}:{x:c+.5+p.dx,y:r+.5+p.dy,k:p.k,flip:p.flip})}return all}
-// 過關後：整條街都是人。藝人站在離攤位遠的空格，四周的人圍著看；攤位旁的人面向攤位；其他格子有桌椅、花台、路燈，最後用逛街的人補滿
-function festival(state){const n=state.length,at=(r,c)=>state[r]?.[c]===2,free=(r,c)=>state[r]?.[c]!==undefined&&!at(r,c),any=m=>Math.random()*m|0,all=[],full=[],busy=new Set,key=(r,c)=>r*n+c,lights=[],lamps=[],shows=[],cells=[];
-for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(at(r,c)){lights.push([c+.5,r+.5,1.7]);full.push([c+.5,r+.5,.92,1])}else cells.push([r,c]);
-// 放得下才放：和別的圖案只能稍微碰到，附近也不能有一樣的人
-const put=(x,y,k,flip=Math.random()<.5)=>{const[w,h]=SIZE[k];x=Math.min(n-w/2-.03,Math.max(w/2+.03,x));y=Math.min(n-h/2-.03,Math.max(h/2+.03,y));
-if(full.some(([a,b,i,j])=>Math.abs(a-x)<(w+i)/2-.03&&Math.abs(b-y)<(h+j)/2-.05)||all.some(p=>p.k===k&&k<SHOW[0]&&Math.hypot(p.x-x,p.y-y)<1.9))return false;full.push([x,y,w,h]);all.push({x,y,k,flip,flat:k===COVER});return true};
-for(let i=0;i<(n<7?1:2);i++){const best=cells.filter(([r,c])=>!busy.has(key(r,c))&&shows.every(([a,d])=>Math.hypot(a-r,d-c)>3)).map(([r,c])=>[SIDES.filter(([a,d])=>free(r+a,c+d)&&!busy.has(key(r+a,c+d))).length*2+(free(r-1,c)?1.5:0)+Math.random(),r,c]).sort((a,b)=>b[0]-a[0])[0];if(!best)break;
-const[,r,c]=best;shows.push([r,c]);busy.add(key(r,c));lights.push([c+.5,r+.5,1.5]);put(c+.5,r+.5,SHOW[i],false);
-for(const[a,d]of SIDES){const y=r+a,x=c+d;if(!free(y,x)||busy.has(key(y,x)))continue;busy.add(key(y,x));a<0?put(x+.5,y+.68,WATCH.u):a>0?put(x+.5,y+.5,FACE.u+any(3)):put(x+.5-d*.12,y+.5,WATCH.r,d<0)}}
-const rest=cells.filter(([r,c])=>!busy.has(key(r,c))).sort(()=>Math.random()-.5);let big=Math.max(2,Math.round(n*n/14)),last=any(3);
-for(const[r,c]of rest){const f=faceTo(at,r,c);if(f)put(c+.5+f.d*.12,r+.5+f.a*.1,f.k,f.flip);else if(big>0&&put(c+.5,r+.5,BIG[last%3])){big--;last++}}
-for(let i=0;i<n*2;i++){const r=any(n),c=any(n-1),k=i%3?i%2?BIN:COVER:LAMP,x=c+1,y=r+.1+Math.random()*.8;if((k!==LAMP||lamps.length<n/2&&lamps.every(([a,b])=>Math.hypot(a-x,b-y)>2))&&all.filter(p=>p.k===k).length<n/2&&put(x,y,k,false)&&k===LAMP){lamps.push([x,y]);lights.push([x+.12,y,1.3])}}
-for(let i=0;i<n*n*9;i++)put(Math.random()*n,Math.random()*n,any(WALK));
-return{all:all.sort((a,b)=>(b.flat?1:0)-(a.flat?1:0)||a.y-b.y),lights}}
-// 過關的那幅畫：晚上七八點的藍紫夜色地面（夠深，人物才明顯）、暖色燈光、鮮豔的人潮。攤位和招牌仍是格子裡原本的圖，疊在這張畫上面
-function paint(canvas,sheet,state,ground){const t=canvas.getContext('2d'),W=canvas.width,cell=W/state.length,{all,lights}=festival(state),q=cell*ROAD_CELLS;
+// 一橫排剛好一攤，所以由上到下把每攤的正面連起來，就是一條彎彎的街
+const AHEAD={down:[0,1],up:[0,-1],left:[-1,.35],right:[1,.35]};
+function route(state,dirs){const n=state.length,st=state.map((row,r)=>{const c=row.indexOf(2),d=dirs[r]||'down',[a,b]=AHEAD[d];return{x:c+.5,y:r+.5,d,fx:Math.min(n-.35,Math.max(.35,c+.5+a*.95)),fy:Math.min(n-.35,Math.max(.35,r+.5+b*.95))}});
+const k=[[st[0].fx<n/2?-.3:n+.3,st[0].fy+.2],...st.map(s=>[s.fx,s.fy]),[st[n-1].fx<n/2?n+.3:-.3,n-.45]],pts=[];
+for(let i=0;i<k.length-1;i++){const a=k[Math.max(0,i-1)],b=k[i],c=k[i+1],d=k[Math.min(k.length-1,i+2)];for(let t=0;t<1;t+=.05)pts.push([0,1].map(q=>.5*(2*b[q]+(c[q]-a[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*t*t+(3*b[q]-a[q]-3*c[q]+d[q])*t*t*t)))}
+return{st,pts}}
+const sag=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+Math.sin(t*Math.PI)*.22];
+// 過關的街景：攤位前有人排隊，人沿著街走，玩的時候放的背景物 props 留在原位，其他地方留白
+function streetScene(state,dirs,props){const n=state.length,{st,pts}=route(state,dirs),any=m=>Math.random()*m|0,all=[],lights=[],full=st.map(s=>[s.x,s.y,.96,1]),far=(x,y)=>Math.min(...pts.map(([a,b])=>Math.hypot(a-x,b-y)));
+const wires=st.slice(1).map((s,i)=>[[st[i].x,st[i].y-.38],[s.x,s.y-.38]]);for(const[a,b]of wires)for(let t=.12;t<.9;t+=.06){const[x,y]=sag(a,b,t);full.push([x,y,.04,.04,1])}
+const put=(x,y,k,flip=Math.random()<.5,wire=true)=>{const[w,h]=k===LAMP?[.34,.8]:SIZE[k];x=Math.min(n-w/2-.03,Math.max(w/2+.03,x));y=Math.min(n-h/2-.03,Math.max(h/2+.03,y));
+if(full.some(([a,b,i,j,v])=>(wire||!v)&&Math.abs(a-x)<(w+i)/2-.03&&Math.abs(b-y)<(h+j)/2-.06)||all.some(p=>p.k===k&&k<SHOW[0]&&Math.hypot(p.x-x,p.y-y)<1.5))return false;full.push([x,y,w,h]);all.push({x,y,k,flip,w,h});return true};
+for(const p of props)put(p.x,p.y,p.k,p.flip,false);
+for(const s of st){const[a,b]=AHEAD[s.d];lights.push([s.x+a*.7,s.y+b*.75,1.25]);
+const to=s.d==='down'?'u':s.d==='up'?'d':'r',flip=s.d==='right',side=s.d==='down'||s.d==='up',o=any(3);
+[[.92,0],[1.0,.62],[1.0,-.62],[1.5,.1]].slice(0,n<7?3:4).forEach(([f,q],i)=>put(s.x+(side?q:Math.sign(a)*f),s.y+(side?b*f:q+.12),FACE[to]+(o+i)%3,flip,false))}
+const free=[];for(let y=.5;y<n;y+=.5)for(let x=.5;x<n;x+=.5){const d=far(x,y),q=Math.min(...st.map(s=>Math.hypot(s.x-x,s.y-y)));if(q>1)free.push([x,y,d])}
+const shows=[];for(let i=0;i<(n<7?1:2);i++){const b=free.filter(([x,y])=>x>.9&&x<n-.9&&y>.9&&y<n-.9&&shows.every(([a,d])=>Math.hypot(a-x,d-y)>3)).sort((a,b)=>Math.abs(a[2]-1.1)-Math.abs(b[2]-1.1)+(Math.random()-.5)*.3);
+for(const[x,y]of b)if(put(x,y,SHOW[i],false,false)){shows.push([x,y]);lights.push([x,y,1.5]);put(x-.72,y,WATCH.r,false,false);put(x+.72,y,WATCH.r,true,false);put(x,y+.75,FACE.u+any(3),false,false);put(x,y-.75,WATCH.u,false,false);break}}
+let big=Math.max(1,Math.round(n*n/16)-props.length),last=any(3);for(const[x,y]of free.filter(f=>f[2]>.95).sort(()=>Math.random()-.5)){if(!big)break;if(put(x,y,BIG[last%2])){big--;last++}}
+let lamps=0,next=6;for(let i=6;i<pts.length&&lamps<n/2;i+=3){if(i<next)continue;const[x,y]=pts[i],[u,v]=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(u-x,v-y)||1;for(const e of[.8,-.8])if(put(x-(v-y)/l*e,y+(u-x)/l*e,LAMP,false)){lamps++;next=i+pts.length/n*1.7;lights.push([x-(v-y)/l*e+.12,y+(u-x)/l*e,1.5]);break}}
+for(let q=0;q<5;q++)for(let i=0;i<pts.length;i+=3){const[x,y]=pts[i],e=(Math.random()-.5)*.85;put(x+e*.8,y+e,any(WALK))}
+for(let i=0;i<n*2;i++)put(Math.random()*n,Math.random()*n,any(WALK));
+return{all:all.sort((a,b)=>a.y-b.y),lights,pts,wires}}
+// 路燈：細桿、燈罩、發亮的燈泡，外面一圈光暈
+function lampPost(t,x,y,c){const b=y+.3*c,h=y-.26*c;t.strokeStyle='#15131f';t.lineWidth=.055*c;t.lineCap='round';t.beginPath();t.moveTo(x,b);t.lineTo(x,h);t.stroke();t.strokeStyle='#4f5a63';t.lineWidth=.028*c;t.stroke();
+t.fillStyle='#2b3038';t.beginPath();t.ellipse(x,b,.085*c,.045*c,0,0,7);t.fill();
+const g=t.createRadialGradient(x,h,0,x,h,.55*c);g.addColorStop(0,'#fff0b8ee');g.addColorStop(.22,'#ffd27a99');g.addColorStop(.55,'#ffb04a38');g.addColorStop(1,'#ff9a3000');t.globalCompositeOperation='lighter';t.fillStyle=g;t.fillRect(x-.55*c,h-.55*c,1.1*c,1.1*c);t.globalCompositeOperation='source-over';
+t.fillStyle='#fffbe6';t.strokeStyle='#7a4a1c';t.lineWidth=.016*c;t.beginPath();t.arc(x,h,.095*c,0,7);t.fill();t.stroke();t.fillStyle='#2b3038';t.beginPath();t.ellipse(x,h-.085*c,.075*c,.032*c,0,0,7);t.fill()}
+function paint(canvas,sheet,state,ground,dirs,props){const t=canvas.getContext('2d'),W=canvas.width,cell=W/state.length,n=state.length,{all,lights,pts,wires}=streetScene(state,dirs,props),q=cell*ROAD_CELLS;
 if(ground)for(let y=0;y<W;y+=q)for(let x=0;x<W;x+=q)t.drawImage(ground,x,y,q+1,q+1);else{t.fillStyle='#d4d0c8';t.fillRect(0,0,W,W)}
-t.globalCompositeOperation='multiply';t.fillStyle='#454c7a';t.fillRect(0,0,W,W);t.globalCompositeOperation='screen';
-for(const[x,y,far]of lights){const g=t.createRadialGradient(x*cell,y*cell,0,x*cell,y*cell,far*cell);g.addColorStop(0,'#ffb84d88');g.addColorStop(.5,'#ff9a3330');g.addColorStop(1,'#ffa02000');t.fillStyle=g;t.fillRect(0,0,W,W)}
-t.globalCompositeOperation='source-over';const s=sheet.s;for(const p of all)t.drawImage(sheet.bright,(p.k%COLS+(p.flip?COLS:0))*s,(p.k/COLS|0)*s,s,s,Math.round(p.x*cell-s/2),Math.round(p.y*cell-s/2),s,s)
-// 橫過街道的燈串：一條細線掛著彩色燈泡，每顆外面有一圈光
-const n=state.length,colors=['#ffd866','#ff8a5c','#8fe0c8','#ff9fbf'],u=cell/100;for(let i=1,k=0;i<n;i+=n>6?2:1.5){const y=Math.round(i)*cell,drop=cell*.12,bow=x=>y+Math.sin(x/W*Math.PI*2+i)*drop;t.beginPath();for(let x=0;x<=W;x+=W/40)t.lineTo(x,bow(x));t.strokeStyle='#4a2d1bb0';t.lineWidth=Math.max(1,1.6*u);t.stroke();
-for(let x=cell*.25;x<W;x+=cell*.5,k++){const z=bow(x)+3*u,g=t.createRadialGradient(x,z,0,x,z,16*u);g.addColorStop(0,colors[k%4]+'cc');g.addColorStop(1,colors[k%4]+'00');t.fillStyle=g;t.fillRect(x-16*u,z-16*u,32*u,32*u);t.fillStyle=colors[k%4];t.beginPath();t.arc(x,z,4*u,0,7);t.fill();t.fillStyle='#fffbe8';t.beginPath();t.arc(x,z,1.8*u,0,7);t.fill()}}}
+t.globalCompositeOperation='multiply';t.fillStyle='#3d4472';t.fillRect(0,0,W,W);t.globalCompositeOperation='screen';
+for(let i=0;i<pts.length;i+=4){const x=pts[i][0]*cell,y=pts[i][1]*cell,g=t.createRadialGradient(x,y,0,x,y,1.05*cell);g.addColorStop(0,'#b07a4c2c');g.addColorStop(.5,'#b07a4c1a');g.addColorStop(1,'#b07a4c00');t.fillStyle=g;t.fillRect(x-1.05*cell,y-1.05*cell,2.1*cell,2.1*cell)}
+for(const[x,y,far]of lights){const g=t.createRadialGradient(x*cell,y*cell,0,x*cell,y*cell,far*cell);g.addColorStop(0,'#ffb84d90');g.addColorStop(.5,'#ff9a3338');g.addColorStop(1,'#ff902000');t.fillStyle=g;t.fillRect(0,0,W,W)}
+t.globalCompositeOperation='source-over';
+{const v=t.createRadialGradient(W/2,W/2,W*.45,W/2,W/2,W*.76);v.addColorStop(0,'#0a0c2400');v.addColorStop(1,'#0a0c2488');t.fillStyle=v;t.fillRect(0,0,W,W)}
+for(const p of all){t.save();t.translate((p.x+.03)*cell,(p.y+p.h*.36)*cell);t.scale(1,.42);const r=p.w*.56*cell,g=t.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'#05061c98');g.addColorStop(.55,'#05061c70');g.addColorStop(1,'#05061c00');t.fillStyle=g;t.fillRect(-r,-r,2*r,2*r);t.restore()}
+const s=sheet.s;for(const p of all)if(p.k===LAMP)lampPost(t,p.x*cell,p.y*cell,cell);else t.drawImage(sheet.bright,(p.k%COLS+(p.flip?COLS:0))*s,(p.k/COLS|0)*s,s,s,Math.round(p.x*cell-s/2),Math.round(p.y*cell-s/2),s,s);
+// 燈串掛在上下兩攤之間
+const colors=['#ffd866','#ff8a5c','#8fe0c8','#ff9fbf'],u=cell/100;let k=0;for(const[a,b]of wires){t.beginPath();for(let i=0;i<=1.001;i+=.05){const[x,y]=sag(a,b,i);t.lineTo(x*cell,y*cell)}t.strokeStyle='#1c1226c0';t.lineWidth=Math.max(1,1.5*u);t.stroke();
+const m=Math.max(3,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/.36));for(let i=1;i<m;i++,k++){const[fx,fy]=sag(a,b,i/m),x=fx*cell,z=fy*cell+3*u,g=t.createRadialGradient(x,z,0,x,z,13*u);g.addColorStop(0,colors[k%4]+'bb');g.addColorStop(1,colors[k%4]+'00');t.fillStyle=g;t.fillRect(x-13*u,z-13*u,26*u,26*u);t.fillStyle=colors[k%4];t.beginPath();t.arc(x,z,3.6*u,0,7);t.fill();t.fillStyle='#fffbe8';t.beginPath();t.arc(x,z,1.6*u,0,7);t.fill()}}}
 function standing(on,n,pairs=[],host=()=>null){const all=[];
 for(let r=0;r<n;r++)for(let c=0;c<n;c++){if(!on(r,c))continue;const[to]=joins(on,r,c),road=!to?'':/^[ns]+$/.test(to)?'ns':/^[ew]+$/.test(to)?'ew':'',used=[],here=[];
 for(let left=1+Math.floor(rnd(r,c,60)*3),k=0;left>0;k++){let d=DIRS[Math.floor(rnd(r,c,k+80)*8)];d=TURN[road]?.[d]||d;const list=FACING[d],at=Math.floor(rnd(r,c,k+40)*list.length),size=i=>pairs.includes(i)?2:1,
@@ -133,9 +154,9 @@ let floorUrl='';const ground=g=>floorUrl?tint(stalls[g][2]):stalls[g][2];
 function layFloor(){const url=stalls[0][8]==='street'?roadUrl:'';if(url===floorUrl)return;floorUrl=url;el.style.backgroundImage=url?`url("${url}")`:'';el.style.backgroundSize=ROAD_CELLS/n*100+'%';cells.forEach((b,i)=>b.style.backgroundColor=ground(reg[i/n|0][i%n]))}
 // 夜市攤位朝哪邊：不朝盤面外，靠邊剩三個方向、角落剩兩個。只看位置，和答案無關；先載好圖，放上去才不會慢半拍
 for(const s of stalls)for(const[u]of Object.values(s[10]||{}))new Image().src=u;
-function turnOf(g,r,c){const t=stalls[g][10],ok=Object.keys(t||{}).filter(d=>!(d==='up'&&!r||d==='down'&&r===n-1||d==='left'&&!c||d==='right'&&c===n-1));return ok.length?t[ok[Math.floor(rnd(r,c,g+300)*ok.length)]]:null}
+function turnOf(g,r,c){const t=stalls[g][10],ok=Object.keys(t||{}).filter(d=>!(d==='up'&&!r||d==='down'&&r===n-1||d==='left'&&!c||d==='right'&&c===n-1));const d=ok[Math.floor(rnd(r,c,g+300)*ok.length)];return d?[...t[d],d]:null}
 function drawArt(b,g,v,art){b.textContent='';b.style.backgroundImage='';b.style.backgroundColor=ground(g);delete b.dataset.step;
-if(v===2){const a=document.createElement('span');const t=turnOf(g,+b.dataset.r,+b.dataset.c);a.className='art'+(t?.[1]?' flip':'');b.append(a);put(a,t?[t[0],stalls[g][3]]:stalls[g][3],stalls[g][4]||stalls[g][1],'');if(stalls[g][9]){const p=document.createElement('span');[p.textContent,p.className]=stalls[g][9];b.append(p)}return}if(v!==1)return;const[kind,k,f]=art;
+if(v===2){const a=document.createElement('span');const t=turnOf(g,+b.dataset.r,+b.dataset.c);a.className='art'+(t?.[1]?' flip':'');b.append(a);put(a,t?[t[0],stalls[g][3]]:stalls[g][3],stalls[g][4]||stalls[g][1],'');if(t)a.className+=' shade';if(stalls[g][9]&&!/ low| flat/.test(stalls[g][9][1])){const p=document.createElement('span');[p.textContent,p.className]=stalls[g][9];p.className+=' '+(t?.[2]||'');p.dataset.k=(t?.[0]||'').match(/market.([a-z]+)/)?.[1];b.append(p)}return}if(v!==1)return;const[kind,k,f]=art;
 if(kind==='x'){const m=document.createElement('span'),who=stalls[g][7];m.className=who?'who':'x';put(m,stalls[g][5],who||'✕','');return b.appendChild(m)}
 if(kind==='step')b.dataset.step=f[0];
 // 人潮畫在盤面上的畫布；沒有圖才用程式畫的小人
@@ -178,7 +199,7 @@ if(crowd.width!==px||sheet?.from!==people){crowd.width=crowd.height=px;sheet={..
 const on=(r,c)=>state[r]?.[c]===1,host=(r,c)=>litBefore[reg[r][c]];crowdNow=drawPeople(crowd,sheet,sheet.street?mingle(state,picked):standing(on,n,sheet.pairs,host),px/n,crowdNow,host)}
 // 過關：在人潮上面疊一張畫，慢慢浮現。重來就拿掉
 let finale=null;function party(){const on=soft&&!!sheet?.street&&wide>0&&solved();el.classList.toggle('party',on);if(!on){finale?.remove();finale=null;return}
-if(finale?.width===crowd.width)return;const old=finale;finale=document.createElement('canvas');finale.className='finale'+(old?' still':'');finale.setAttribute('aria-hidden','true');finale.width=finale.height=crowd.width;paint(finale,sheet,state,roadUrl&&loadStreets.keep);old?.remove();el.appendChild(finale)}
+if(finale?.width===crowd.width)return;const old=finale;finale=document.createElement('canvas');finale.className='finale'+(old?' still':'');finale.setAttribute('aria-hidden','true');finale.width=finale.height=crowd.width;paint(finale,sheet,state,roadUrl&&loadStreets.keep,state.map((row,r)=>{const c=row.indexOf(2);return turnOf(reg[r][c],r,c)?.[2]}),[...picked].filter(([,p])=>p.k>=WALK).map(([i,p])=>({x:i%n+.5,y:(i/n|0)+.5,k:p.k,flip:p.flip})));old?.remove();el.appendChild(finale)}
 const solved=()=>state.every((row,r)=>row.every((v,c)=>(v===2)===(puzzle.solution[r]===c)));
 const changed=(r,c,what)=>{syncAuto();miss=what==='error';fresh=r+','+c;const win=solved();draw(shown&&!win&&!isDone(shown)?shown:null);fresh=null;if(win)locked=true;onChange(what,win,puzzle.solution?.[r]===c,r,c)};
 // 自動打叉：棋子影響到的空格打叉；棋子拿掉後，只收回自動打的叉

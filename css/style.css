@@ -330,14 +330,21 @@ html.playing [data-theme=market] #s-game h1{padding:0;font-size:1.75rem;letter-s
 /* 盤面：木框、淡色細格線 */
 [data-theme=market] .board{border:6px solid #b0743f;outline:2px solid #e2b274;outline-offset:-2px;border-radius:12px;box-shadow:0 0 0 2px #5b331b,0 10px 22px #0008}
 [data-theme=market] .cell{border-color:#fff6}
-/* 攤位招牌：使用者畫的空白木牌，字由程式寫。--c 是一格的寬度 */
-.plate{--c:calc(var(--board) / var(--n,6));position:absolute!important;left:50%;top:8%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;width:calc(var(--c) * .76);height:calc(var(--c) * .323);padding-bottom:calc(var(--c) * .015);background:url(../images/market/sign-1.webp) 50%/100% 100% no-repeat;color:#fff3d6;font-size:calc(var(--c) * .2);font-weight:800;line-height:1.05;text-align:center;white-space:pre;transform-origin:0 calc(var(--c) * .42);text-shadow:0 .05em 0 #3b1d0c,0 0 .12em #3b1d0c;filter:drop-shadow(0 1px 1px #0006);pointer-events:none}
-.plate.two{width:calc(var(--c) * .66);height:calc(var(--c) * .446);background-image:url(../images/market/sign-2.webp);font-size:calc(var(--c) * .165)}
-.plate.low{top:auto;bottom:0;transform-origin:0 calc(var(--c) * -.2);width:calc(var(--c) * .7);height:calc(var(--c) * .297);font-size:calc(var(--c) * .185)}
-.plate.flat{top:0}
+/* 攤位招牌：掛在棚子前緣的小牌子，顏色跟著棚子，一律正的才好讀。沒有棚子的攤位不掛。--c 是一格的寬度，transform-origin 對齊格子中心 */
+.plate{--c:calc(var(--board) / var(--n,6));position:absolute!important;left:50%;top:36%;transform:translateX(-50%);transform-origin:0 calc(var(--c) * .14);display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(var(--c) * .6);height:calc(var(--c) * .215);background:var(--sign,#8a5330);border:calc(var(--c) * .014) solid #ffe9bd;border-radius:calc(var(--c) * .035);color:#fff8e4;font-size:calc(var(--c) * .17);font-weight:800;line-height:1.05;text-align:center;white-space:pre;text-shadow:0 .05em .08em #0008;filter:drop-shadow(0 2px 1px #0007);pointer-events:none}
+.plate.two{top:31%;width:calc(var(--c) * .56);height:calc(var(--c) * .33);font-size:calc(var(--c) * .145);transform-origin:0 calc(var(--c) * .19)}
+.plate.left{left:36%;top:27%;transform-origin:calc(var(--c) * .14) calc(var(--c) * .23)}
+.plate.right{left:64%;top:27%;transform-origin:calc(var(--c) * -.14) calc(var(--c) * .23)}
+.plate.two:is(.left,.right){top:22%}
+.party .plate{box-shadow:0 0 calc(var(--c) * .1) #ffd98acc,inset 0 0 calc(var(--c) * .06) #ffe7a066}
+.plate[data-k=chicken]{--sign:#b04f17}.plate[data-k=bubbletea]{--sign:#2c66a6}.plate[data-k=omelet]{--sign:#ab322b}.plate[data-k=ice]{--sign:#1f5f9c}.plate[data-k=corn]{--sign:#a66c0e}.plate[data-k=tofu]{--sign:#643a86}.plate[data-k=guava]{--sign:#44752a}
+/* 攤位腳下的影子 */
+.cell .art{position:relative}.cell .art.shade img{position:relative}
+.cell .art.shade::before{content:"";position:absolute;left:4%;right:4%;bottom:-3%;height:34%;border-radius:50%;background:radial-gradient(closest-side,#1a102acc,#1a102a66 55%,#1a102a00)}
 .cell:has(.plate.tall) img{transform:scale(1.17);transform-origin:50% 100%}
-/* 糖葫蘆伯伯沒有攤車，大小和街上的人差不多，才像同一條街上的人 */
-.cell:has(.plate.low) img{transform:scale(.7);transform-origin:50% 0}
+/* 糖葫蘆伯伯沒有攤車，影子只在腳下 */
+.cell .art:has(img[src*=tanghulu]) img{transform:scale(.88);transform-origin:50% 60%}
+.cell .art:has(img[src*=tanghulu])::before{left:6%;right:48%;bottom:8%;height:22%}.cell .art.flip:has(img[src*=tanghulu])::before{left:48%;right:6%}
 /* 復原、提示、重來 */
 #hint b{font:inherit}
 [data-theme=market] .actions button{position:relative;border-radius:14px}
