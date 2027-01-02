@@ -131,8 +131,11 @@ if(kind==='street')return['street',(r*3+c*2+(r*c>>1))%6+(people===null?'x':'')];
 // 地面圖鋪在整個盤面下面，格子只疊半透明的區域顏色，點按時不用重畫地面
 let floorUrl='';const ground=g=>floorUrl?tint(stalls[g][2]):stalls[g][2];
 function layFloor(){const url=stalls[0][8]==='street'?roadUrl:'';if(url===floorUrl)return;floorUrl=url;el.style.backgroundImage=url?`url("${url}")`:'';el.style.backgroundSize=ROAD_CELLS/n*100+'%';cells.forEach((b,i)=>b.style.backgroundColor=ground(reg[i/n|0][i%n]))}
+// 夜市攤位朝哪邊：不朝盤面外，靠邊剩三個方向、角落剩兩個。只看位置，和答案無關；先載好圖，放上去才不會慢半拍
+for(const s of stalls)for(const[u]of Object.values(s[10]||{}))new Image().src=u;
+function turnOf(g,r,c){const t=stalls[g][10],ok=Object.keys(t||{}).filter(d=>!(d==='up'&&!r||d==='down'&&r===n-1||d==='left'&&!c||d==='right'&&c===n-1));return ok.length?t[ok[Math.floor(rnd(r,c,g+300)*ok.length)]]:null}
 function drawArt(b,g,v,art){b.textContent='';b.style.backgroundImage='';b.style.backgroundColor=ground(g);delete b.dataset.step;
-if(v===2){const a=document.createElement('span');a.className='art';b.append(a);put(a,stalls[g][3],stalls[g][4]||stalls[g][1],'');if(stalls[g][9]){const p=document.createElement('span');[p.textContent,p.className]=stalls[g][9];b.append(p)}return}if(v!==1)return;const[kind,k,f]=art;
+if(v===2){const a=document.createElement('span');const t=turnOf(g,+b.dataset.r,+b.dataset.c);a.className='art'+(t?.[1]?' flip':'');b.append(a);put(a,t?[t[0],stalls[g][3]]:stalls[g][3],stalls[g][4]||stalls[g][1],'');if(stalls[g][9]){const p=document.createElement('span');[p.textContent,p.className]=stalls[g][9];b.append(p)}return}if(v!==1)return;const[kind,k,f]=art;
 if(kind==='x'){const m=document.createElement('span'),who=stalls[g][7];m.className=who?'who':'x';put(m,stalls[g][5],who||'✕','');return b.appendChild(m)}
 if(kind==='step')b.dataset.step=f[0];
 // 人潮畫在盤面上的畫布；沒有圖才用程式畫的小人

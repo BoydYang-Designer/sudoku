@@ -83,7 +83,8 @@ N×N 盤面分成 N 個顏色區域。每橫排、每直排、每區各放一個
 - 背景 `bg-1.jpg`～`bg-4.jpg` 每章一張，1080×1920，遊戲會自動壓暗。有背景時收起上下的燈籠與攤棚
 - 夜市的圖片規格與 Prompt 內容在 `data/themes.js` 的 `STALLS`、`ROADS`、`PEOPLE`、`BACKDROPS`、`marketSlots()`；其他主題由 `imageSlots()` 產生。Prompt 的共同句型在 `tools/gallery.js` 的 `ASK`
 - 補圖：開 `tools/prompt.html`，複製 Prompt 去畫圖，加入圖片（自動去背、裁切、縮到規定尺寸），看實際大小預覽，再存進遊戲資料夾（Edge、Chrome 可直接存，其他瀏覽器用下載）。補一張生效一張，不必匯出 `images.js`
-- `images/album/`、`images/icons/`、`images/ui/` 目前不使用
+- 沒用到的檔案移到 `待刪除資料/`（保留原本的子資料夾），確認不要再刪
+- 夜市攤位朝向：不朝盤面外。`<攤位>-left.webp` 朝左（翻轉當朝右）、`<攤位>-up.webp` 朝上，有哪些圖寫在 `data/themes.js` 的 `THEMES.market.turn`
 - 優先順序：`data/images.js` → 資料夾的圖 → emoji / ✕
 - 表情符號請選 2019 年以前的，較新的在 Windows 10 會變成方框
 - 缺圖時主控台出現 `ERR_FILE_NOT_FOUND` 屬正常

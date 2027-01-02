@@ -13,6 +13,8 @@ mine:{dir:'mine',file:'pickaxe',title:'挖金礦',cover:'換上更強的工具�
 THEMES.market.low=['tanghulu'];THEMES.market.flat=['goldfish','balloon'];
 // 比較瘦高的攤位，在盤面上放大一點
 THEMES.market.tall=['chicken','bubbletea','omelet','ice','guava'];
+// 攤位朝向：left、up 是有另外畫圖的攤位（檔名加 -left、-up，朝右用朝左的翻轉）；face 是只有一張圖、靠翻轉換邊的攤位，寫它原本朝哪邊
+THEMES.market.turn={left:'chicken bubbletea omelet ice corn tofu guava'.split(' '),up:'chicken bubbletea ice corn'.split(' '),face:{balloon:'left',goldfish:'left',tanghulu:'right'}};
 // 指定某一關用哪幾攤，依區域編號排列；沒寫的關卡自動搭配
 THEMES.market.picks={1:'chicken tanghulu ice guava omelet'.split(' ')};
 // 關卡章節：to 到第幾關為止（最後一章包含之後新增的關卡）。

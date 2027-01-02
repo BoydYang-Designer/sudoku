@@ -82,7 +82,10 @@ const pairs=[...touch].map(t=>t.split('-'));let best,low=Infinity;
 for(let i=0;i<400&&low;i++){const o=areaOrder(k+i*997,len),bad=pairs.reduce((s,[a,b])=>s+(NEAR[Math.min(o[a],o[b])+'-'+Math.max(o[a],o[b])]||0),0);if(bad<low){low=bad;best=o}}return best}
 function dress(k,n,c,regions){const swap=theme.swap,file=swap?c.tfile:c.file||theme.file,piece=swap?c.icon:c.piece||theme.piece;
 const pick=theme.picks?.[k]?.map(f=>theme.items.findIndex(x=>x[3]===f));
-return(pick||(theme.soft?calmOrder(k,theme.items.length,regions):areaOrder(k,theme.items.length))).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap&&!theme.draw?c.piece:'',theme.draw,theme.soft&&plate(x)]})}
+return(pick||(theme.soft?calmOrder(k,theme.items.length,regions):areaOrder(k,theme.items.length))).slice(0,n).map(i=>{const x=theme.items[i];return[x[0],x[1],x[2],pic(theme.dir+'/'+(file||x[3])),piece,pic(theme.dir+'/'+(swap?c.file:'mark')),x[4],swap&&!theme.draw?c.piece:'',theme.draw,theme.soft&&plate(x),theme.turn&&turns(x[3])]})}
+// 攤位各方向的圖：{方向:[網址, 要不要左右翻轉]}
+function turns(f){const t=theme.turn,url=pic(theme.dir+'/'+f),own=t.face[f];if(own)return{[own]:[url,false],[own==='left'?'right':'left']:[url,true]};
+const o={down:[url,false]},side=pic(`${theme.dir}/${f}-left`,'webp');if(t.left.includes(f)){o.left=[side,false];o.right=[side,true]}if(t.up.includes(f))o.up=[pic(`${theme.dir}/${f}-up`,'webp'),false];return o}
 // 攤位招牌：[文字, 樣式]。超過 3 個字分兩行
 const plate=x=>[x[0].length>3?x[0].slice(0,3)+'\n'+x[0].slice(3):x[0],'plate'+(x[0].length>3?' two':'')+(theme.low.includes(x[3])?' low':'')+(theme.flat.includes(x[3])?' flat':'')+(theme.tall.includes(x[3])?' tall':'')];
 const saveKey=()=>puzzle.regions.flat().join('');
