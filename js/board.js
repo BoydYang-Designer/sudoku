@@ -38,9 +38,8 @@ const SIZE='87,87 131,96 123,108 132,98 132,101 66,95 124,85 71,110 116,97 89,13
 const SIDES=[[-1,0,'u',false],[0,1,'r',false],[1,0,'d',false],[0,-1,'r',true]];
 const faceTo=(at,r,c)=>{for(const[i,[a,d,to,flip]]of SIDES.entries())if(at(r+a,c+d))return{k:FACE[to]+(Math.floor(rnd(r+a,c+d,7)*3)+i)%3,flip,a,d}};
 // 玩的時候：打叉的格子站一組人，攤位旁邊約七成的人面向攤位。picked 記住每格是哪一組，加減別格時不會換人
-// 裝飾只看關卡大小和格子位置，和答案無關；旁邊放上攤位就收起來
+// 路燈、垃圾桶、人孔蓋等雜物會干擾解題，玩的時候不放，過關後才出現
 function mingle(state,picked){const n=state.length,at=(r,c)=>state[r]?.[c]===2,used=Array(WALK).fill(0),all=[];for(const[k,p]of picked)if(state[k/n|0][k%n]===1)used[p.k]++;else picked.delete(k);
-for(let r=0;r<n;r++)for(let c=0;c<n-1;c++)if(rnd(r,c,n+200)<.24&&!at(r,c)&&!at(r,c+1))all.push({x:c+1,y:r+.82,k:[BIN,COVER,LAMP,COVER][Math.floor(rnd(r,c,n+201)*4)],flip:false,a:.5});
 for(let r=0;r<n;r++)for(let c=0;c<n;c++){if(state[r][c]!==1)continue;const i=r*n+c;if(!picked.has(i)){const near=new Set;for(let a=-1;a<2;a++)for(let d=-1;d<2;d++)if(c+d>=0&&c+d<n&&picked.has(i+a*n+d))near.add(picked.get(i+a*n+d).k);
 const k=used.map((u,j)=>[u+(near.has(j)?50:0)+Math.random()*.9,j]).sort((a,b)=>a[0]-b[0])[0][1];used[k]++;picked.set(i,{k,flip:Math.random()<.5,turn:Math.random()<.7,dx:(Math.random()-.5)*.2,dy:(Math.random()-.5)*.16})}
 const p=picked.get(i),f=p.turn&&faceTo(at,r,c);all.push(f?{x:c+.5+f.d*.12,y:r+.5+f.a*.1,k:f.k,flip:f.flip}:{x:c+.5+p.dx,y:r+.5+p.dy,k:p.k,flip:p.flip})}return all}
@@ -58,11 +57,11 @@ for(const[r,c]of rest){const f=faceTo(at,r,c);if(f)put(c+.5+f.d*.12,r+.5+f.a*.1,
 for(let i=0;i<n*2;i++){const r=any(n),c=any(n-1),k=i%3?i%2?BIN:COVER:LAMP,x=c+1,y=r+.1+Math.random()*.8;if((k!==LAMP||lamps.length<n/2&&lamps.every(([a,b])=>Math.hypot(a-x,b-y)>2))&&all.filter(p=>p.k===k).length<n/2&&put(x,y,k,false)&&k===LAMP){lamps.push([x,y]);lights.push([x+.12,y,1.3])}}
 for(let i=0;i<n*n*9;i++)put(Math.random()*n,Math.random()*n,any(WALK));
 return{all:all.sort((a,b)=>(b.flat?1:0)-(a.flat?1:0)||a.y-b.y),lights}}
-// 過關的那幅畫：自然顏色的地面、暖色燈光、鮮豔的人潮。攤位和招牌仍是格子裡原本的圖，疊在這張畫上面
+// 過關的那幅畫：晚上七八點的藍紫夜色地面（夠深，人物才明顯）、暖色燈光、鮮豔的人潮。攤位和招牌仍是格子裡原本的圖，疊在這張畫上面
 function paint(canvas,sheet,state,ground){const t=canvas.getContext('2d'),W=canvas.width,cell=W/state.length,{all,lights}=festival(state),q=cell*ROAD_CELLS;
 if(ground)for(let y=0;y<W;y+=q)for(let x=0;x<W;x+=q)t.drawImage(ground,x,y,q+1,q+1);else{t.fillStyle='#d4d0c8';t.fillRect(0,0,W,W)}
-t.globalCompositeOperation='multiply';t.fillStyle='#b08c7c';t.fillRect(0,0,W,W);t.globalCompositeOperation='screen';
-for(const[x,y,far]of lights){const g=t.createRadialGradient(x*cell,y*cell,0,x*cell,y*cell,far*cell);g.addColorStop(0,'#ffc24dbb');g.addColorStop(.5,'#ffa63355');g.addColorStop(1,'#ffa02000');t.fillStyle=g;t.fillRect(0,0,W,W)}
+t.globalCompositeOperation='multiply';t.fillStyle='#454c7a';t.fillRect(0,0,W,W);t.globalCompositeOperation='screen';
+for(const[x,y,far]of lights){const g=t.createRadialGradient(x*cell,y*cell,0,x*cell,y*cell,far*cell);g.addColorStop(0,'#ffb84d88');g.addColorStop(.5,'#ff9a3330');g.addColorStop(1,'#ffa02000');t.fillStyle=g;t.fillRect(0,0,W,W)}
 t.globalCompositeOperation='source-over';const s=sheet.s;for(const p of all)t.drawImage(sheet.bright,(p.k%COLS+(p.flip?COLS:0))*s,(p.k/COLS|0)*s,s,s,Math.round(p.x*cell-s/2),Math.round(p.y*cell-s/2),s,s)
 // 橫過街道的燈串：一條細線掛著彩色燈泡，每顆外面有一圈光
 const n=state.length,colors=['#ffd866','#ff8a5c','#8fe0c8','#ff9fbf'],u=cell/100;for(let i=1,k=0;i<n;i+=n>6?2:1.5){const y=Math.round(i)*cell,drop=cell*.12,bow=x=>y+Math.sin(x/W*Math.PI*2+i)*drop;t.beginPath();for(let x=0;x<=W;x+=W/40)t.lineTo(x,bow(x));t.strokeStyle='#4a2d1bb0';t.lineWidth=Math.max(1,1.6*u);t.stroke();
